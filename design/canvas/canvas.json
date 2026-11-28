@@ -61,6 +61,10 @@
   {
    "id": "site",
    "name": "Docs site"
+  },
+  {
+   "id": "window",
+   "name": "Desktop window"
   }
  ],
  "boards": {
@@ -286,6 +290,16 @@
    "title": "Docs site: home",
    "expand": "fill",
    "page": "site"
+  },
+  "DesktopTopBar.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1090,
+   "title": "Desktop window: the header is the title bar",
+   "expand": "fill",
+   "page": "window",
+   "is_interactive": true
   }
  },
  "order": [
@@ -311,7 +325,8 @@
   "OwnWords.dc.html",
   "VirtualDisks.dc.html",
   "Guide.dc.html",
-  "SiteHome.dc.html"
+  "SiteHome.dc.html",
+  "DesktopTopBar.dc.html"
  ],
  "notes": {
   "t0": {
@@ -494,7 +509,7 @@
    "x": 3640,
    "y": 0,
    "w": 420,
-   "text": "Install success and failure takeovers for the deploy app. Try: Tweak state, seed, motion.\nIn the deploy app: both takeovers as drawn. Success: link, version, time taken, Open, Copy link, closes after 8 s unless hovered or focused. Failure: stays, step log with the exact error, Try port N+1 when the port is taken (else Try again), Copy details, Dismiss; focus kept inside, Esc closes. The editor app uses the same shared takeover for world uploads (Ready to edit, Open in the editor; failure with the exact reason, Choose another, Copy details), switchable in Settings \u203a Comfort. Two-key confirmation for destructive actions: card slams in over moving hazard stripes, two keys then a full slide, Emergency exit always there; still under reduced motion.",
+   "text": "Install success and failure takeovers for the deploy app. Try: Tweak state, seed, motion.\nIn the deploy app: both takeovers as drawn. Success: link, version, time taken, Open, Copy link, closes after 8 s unless hovered or focused. Failure: stays, step log with the exact error, Try port N+1 when the port is taken (else Try again), Copy details, Dismiss; focus kept inside, Esc closes. The editor app uses the same shared takeover for world uploads (Ready to edit, Open in the editor; failure with the exact reason, Choose another, Copy details), switchable in Settings › Comfort. Two-key confirmation for destructive actions: card slams in over moving hazard stripes, two keys then a full slide, Emergency exit always there; still under reduced motion.",
    "fill": "yellow",
    "page": "feedback"
   },
@@ -542,7 +557,7 @@
    "x": 1520,
    "y": 0,
    "w": 420,
-   "text": "Guided Take a tour: coach card beside the real control with a highlight ring, Step N of M, Back, Skip this step, Next, Close. Try: Back, Skip, Next, Close; Tweaks dark, seed, motion.\nIn the app: whole-app tour plus one per destination (Worlds, Editor, History, Settings, About), offered once after onboarding, reachable from the ? Help menu, Settings \u203a Comfort and the palette, resumes where it stopped, focus moves to the control, Esc and arrow keys, screen-reader announcement, reduced motion, English and Cantonese. Steps whose control is off screen say so and offer to reveal it. The deploy app and the docs site have their own tours with the same card. Also: the appliance console shows a four-step text tour under its version and link (a console has no pointer to anchor a coach card).",
+   "text": "Guided Take a tour: coach card beside the real control with a highlight ring, Step N of M, Back, Skip this step, Next, Close. Try: Back, Skip, Next, Close; Tweaks dark, seed, motion.\nIn the app: whole-app tour plus one per destination (Worlds, Editor, History, Settings, About), offered once after onboarding, reachable from the ? Help menu, Settings › Comfort and the palette, resumes where it stopped, focus moves to the control, Esc and arrow keys, screen-reader announcement, reduced motion, English and Cantonese. Steps whose control is off screen say so and offer to reveal it. The deploy app and the docs site have their own tours with the same card. Also: the appliance console shows a four-step text tour under its version and link (a console has no pointer to anchor a coach card).",
    "fill": "yellow",
    "page": "help"
   },
@@ -601,6 +616,22 @@
    "text": "Docs site home on GitHub Pages. Tweaks dark, seed, motion.\nBuilt and deployed to match this board. Also: bundled fonts, favicon, article screenshots for the newest features. Also: the animated hero demo (select, fill, roll back; still under reduced motion). Also: phone PDF edition, Downloads page from the release list, interactive diagram. The site now has English, Cantonese and both in the header (all 13 articles written in both), a dockview article workspace on wide screens with Reset layout and Plain page, link-preview tags with a real screenshot, and the Windows installer linked from the hero.",
    "fill": "yellow",
    "page": "site"
+  },
+  "t13": {
+   "x": 0,
+   "y": -300,
+   "text": "Desktop window",
+   "kind": "title1",
+   "maxW": 2400,
+   "page": "window"
+  },
+  "n_desktoptopbar": {
+   "x": 1520,
+   "y": 0,
+   "w": 420,
+   "text": "Desktop app window: the app header is the title bar. Drawn after the code, from measurements of the built app. The plain Windows title bar and the File, Edit, View, Window menu row are gone; the old menu is never shown and stays registered only for its keyboard shortcuts. Header: logo, world name, version line, search pill, language chips, Help, Notifications. No account button, no Undo and no Saved on the desktop header. At 1440 px the header is 76 px tall. Windows draws minimise, maximise and close as an overlay at the top right, 72 px tall; about 137 px is free there in the app and the board draws 140 px. Striped areas drag the window; every control stays clickable. At 800 px and under the search pill moves to a second full-width row (header about 122 px) and the language chips leave the header (language is in Settings). At 440 px and under the logo is hidden too; that width is described on the board, not drawn.\nTry: Tweaks dark, showZones (stripes, legend and the dashed 140 px box), seed, motion; click the language chips, Help, Notifications, the regex button and the window buttons (maximise turns into restore) and watch the status text in the legend.\nNot yet checked in the app: the old menu keyboard shortcuts have not been pressed and tried; dragging the window with a real mouse; the installed package; macOS. Not drawn here: the 440 px width. Web app and appliance are unchanged and keep their account button.",
+   "fill": "yellow",
+   "page": "window"
   }
  },
  "designSystems": []

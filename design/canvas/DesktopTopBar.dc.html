@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Map Editor desktop window top bar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,400..1000&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #8FD88A;outline-offset:2px}
+@keyframes dc-rise{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes dc-drop{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+@keyframes dc-fade{from{opacity:0}to{opacity:1}}
+@keyframes dc-nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(18px)}}
+@keyframes dc-fold{0%,30%{max-height:34px;opacity:1}50%,85%{max-height:0;opacity:0}100%{max-height:34px;opacity:1}}
+.moving header{animation:dc-drop .5s cubic-bezier(.2,0,0,1) both}
+.moving .rise{animation:dc-rise .6s cubic-bezier(.2,0,0,1) both}
+.moving .rise.d1{animation-delay:.06s}.moving .rise.d2{animation-delay:.12s}.moving .rise.d3{animation-delay:.18s}
+.moving .sys{animation:dc-fade .5s .25s both}
+.moving .nudge{animation:dc-nudge 2.6s cubic-bezier(.4,0,.2,1) infinite}
+.moving .fold{animation:dc-fold 6s cubic-bezier(.2,0,0,1) infinite;overflow:hidden}
+.moving button{transition:border-radius .22s cubic-bezier(.2,0,0,1),background-color .2s,transform .2s,box-shadow .2s}
+.moving button:hover{transform:translateY(-1px)}
+.moving button:active{transform:scale(.97)}
+.moving .sys button:hover{transform:none}
+.sys button:hover{background:rgba(128,128,128,.22)!important}
+.sys button.shut:hover{background:#C42B1C!important;color:#FFFFFF!important}
+.still *{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{motionClass}}" style="position: relative; min-height: 1090px; display: flex; flex-direction: column; background: {{t.surfaceContainerLowest}}; color: {{t.onSurface}}; font-family: 'Roboto Flex', Roboto, system-ui, sans-serif; font-size: 14px">
+
+  <!-- 1440 px desktop window: the app header is the title bar -->
+  <section aria-label="Desktop window at 1440 px" style="position: relative; display: flex; flex-direction: column; background: {{t.surface}}; border-bottom: 1px solid {{t.outlineVariant}}">
+    <header style="position: relative; z-index: 60; box-sizing: border-box; height: 76px; display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; padding: 10px 156px 10px 16px; background-color: {{t.surface}}; background-image: {{zoneFill}}">
+      <div style="display: flex; align-items: center; gap: 12px; flex: 1 1 280px; min-width: 0">
+        <div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 12px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; display: grid; place-items: center">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7l8-4 8 4-8 4-8-4z"></path><path d="M4 7v10l8 4 8-4V7"></path><path d="M12 11v10"></path></svg>
+        </div>
+        <div style="display: flex; flex-direction: column; min-width: 0">
+          <span style="font-size: 32px; line-height: 36px; font-weight: 700; letter-spacing: -0.5px; font-variation-settings: 'wdth' 110; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Survival Island</span>
+          <span style="font-size: 12px; line-height: 16px; color: {{t.onSurfaceVariant}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">v0.1.0 · updated 2026-11-23 16:45:12 EST (UTC−05:00)</span>
+        </div>
+      </div>
+      <div style="flex: 1 1 320px; max-width: 520px; min-width: 0; display: flex; align-items: center; gap: 8px; height: 56px; box-sizing: border-box; padding: 0 8px 0 16px; border-radius: 28px; background: {{t.surfaceContainerHigh}}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.onSurfaceVariant}}" stroke-width="2" aria-hidden="true" style="flex: none"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <label for="wcmd" style="position: absolute; left: -9999px">Type to find commands and settings</label>
+        <input id="wcmd" placeholder="Type to find commands and settings" style="flex: 1; min-width: 0; border: 0; background: transparent; color: {{t.onSurface}}; font-size: 16px; outline: none">
+        <button aria-label="Open regex builder" onClick="{{hitRegex}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.onSurfaceVariant}}; font-family: 'Roboto Mono', monospace; font-size: 13px">.*</button>
+        <span style="padding: 0 8px; font-size: 12px; white-space: nowrap; color: {{t.onSurfaceVariant}}">Ctrl+Shift+F</span>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center; flex: none">
+        <div role="group" aria-label="Language" style="display: flex; border: 1px solid {{t.outline}}; border-radius: 20px; overflow: hidden; background: {{t.surface}}">
+          <sc-for list="{{langs}}" as="l" hint-placeholder-count="3">
+            <button onClick="{{l.pick}}" aria-pressed="{{l.active}}" style="{{l.style}}">{{l.label}}</button>
+          </sc-for>
+        </div>
+        <button aria-label="Help" onClick="{{hitHelp}}" style="width: 48px; height: 48px; border-radius: 24px; border: 0; background: {{t.surface}}; color: {{t.onSurfaceVariant}}; display: grid; place-items: center">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 115 0c0 1.7-2.5 2-2.5 4"></path><path d="M12 17.2v.3"></path></svg>
+        </button>
+        <button aria-label="{{bellLabel}}" onClick="{{hitBell}}" style="position: relative; width: 48px; height: 48px; border-radius: 24px; border: 0; background: {{t.surface}}; color: {{t.onSurfaceVariant}}; display: grid; place-items: center">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10 21h4"></path></svg>
+          <span style="display: {{badgeShow}}; position: absolute; top: 8px; right: 8px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: {{t.error}}; color: {{t.onError}}; font-size: 11px; line-height: 16px">2</span>
+        </button>
+      </div>
+      <div class="sys" role="group" aria-label="Window buttons drawn by Windows, 140 px wide and 72 px tall" style="position: absolute; top: 0; right: 0; width: 140px; height: 72px; box-sizing: border-box; display: flex; background: {{t.surface}}; outline: {{sysOutline}}; outline-offset: -2px">
+        <button aria-label="Minimise" onClick="{{hitMin}}" style="flex: 1; border: 0; border-radius: 0; background: transparent; color: {{t.onSurface}}; display: grid; place-items: center">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1 6h10"></path></svg>
+        </button>
+        <button aria-label="{{maxLabel}}" aria-pressed="{{maxed}}" onClick="{{hitMax}}" style="flex: 1; border: 0; border-radius: 0; background: transparent; color: {{t.onSurface}}; display: grid; place-items: center">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="{{maxPath}}"></path></svg>
+        </button>
+        <button class="shut" aria-label="Close" onClick="{{hitClose}}" style="flex: 1; border: 0; border-radius: 0; background: transparent; color: {{t.onSurface}}; display: grid; place-items: center">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <sc-if value="{{showZones}}" hint-placeholder-val="{{ true }}">
+      <div class="rise" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 40px; box-sizing: border-box; padding: 6px 16px; background: {{t.surfaceContainerLow}}; color: {{t.onSurfaceVariant}}; font-size: 12px">
+        <span style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 28px; height: 16px; border-radius: 4px; background-color: {{t.surface}}; background-image: {{zoneFill}}"></span>Striped area drags the window</span>
+        <span style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 28px; height: 16px; border-radius: 8px; background: {{t.surfaceContainerHigh}}; border: 1px solid {{t.outline}}; box-sizing: border-box"></span>Solid shapes are controls and stay clickable</span>
+        <span style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 28px; height: 16px; box-sizing: border-box; border: 2px dashed {{t.primary}}"></span>Dashed box: 140 px kept free for the buttons Windows draws (the overlay is 72 px tall)</span>
+        <span class="nudge" aria-hidden="true" style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 12px; background: {{t.tertiaryContainer}}; color: {{t.onTertiaryContainer}}; font-weight: 600">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"></path></svg>drag
+        </span>
+        <span role="status" style="margin-left: auto; font-family: 'Roboto Mono', monospace; color: {{t.onSurface}}">{{last}}</span>
+        <span style="font-family: 'Roboto Mono', monospace">header 76 px · window 1440 px</span>
+      </div>
+    </sc-if>
+
+    <div style="display: flex; gap: 8px; padding: 8px 12px 12px; height: 400px; box-sizing: border-box">
+      <nav class="rise" aria-label="Tabs" style="width: 220px; flex: none; display: flex; flex-direction: column; gap: 2px; padding: 12px; box-sizing: border-box; border-radius: 28px; background: {{t.surfaceContainerLow}}">
+        <span style="padding: 4px 12px 8px; font-size: 14px; font-weight: 500; color: {{t.onSurfaceVariant}}">Tabs · 7 open</span>
+        <sc-for list="{{tabs}}" as="tab" hint-placeholder-count="7">
+          <div style="{{tab.style}}">{{tab.label}}</div>
+        </sc-for>
+      </nav>
+      <main class="rise d1" aria-label="Map, simplified" style="flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: 28px; overflow: hidden; background: {{t.surfaceContainer}}">
+        <div style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; flex: none; color: {{t.onSurfaceVariant}}; font-weight: 500">
+          <span style="height: 32px; padding: 0 14px; border-radius: 16px; display: inline-flex; align-items: center; background: {{t.secondaryContainer}}; color: {{t.onSecondaryContainer}}">Top-down</span>
+          <span style="padding: 0 8px">Side view</span><span style="padding: 0 8px">3D view</span>
+          <span style="margin-left: auto; font-family: 'Roboto Mono', monospace; font-size: 12px">x 96 · z -96</span>
+        </div>
+        <div aria-hidden="true" style="flex: 1; display: grid; grid-template-columns: repeat(24, 1fr); gap: 1px">
+          <sc-for list="{{cells}}" as="c" hint-placeholder-count="48"><div style="{{c.style}}"></div></sc-for>
+        </div>
+      </main>
+      <aside class="rise d2" aria-label="Fill tool, simplified" style="width: 300px; flex: none; display: flex; flex-direction: column; gap: 12px; padding: 16px; box-sizing: border-box; border-radius: 28px; background: {{t.surfaceContainerLow}}">
+        <span style="font-size: 16px; font-weight: 600">Fill</span>
+        <div style="height: 48px; border-radius: 12px; background: {{t.surfaceContainerHigh}}"></div>
+        <div style="height: 48px; border-radius: 12px; background: {{t.surfaceContainerHigh}}"></div>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px">
+          <div style="height: 40px; border-radius: 12px; background: {{t.surfaceContainerHigh}}"></div><div style="height: 40px; border-radius: 12px; background: {{t.surfaceContainerHigh}}"></div><div style="height: 40px; border-radius: 12px; background: {{t.surfaceContainerHigh}}"></div>
+        </div>
+        <div style="margin-top: auto; height: 48px; border-radius: 24px; display: grid; place-items: center; background: {{t.primary}}; color: {{t.onPrimary}}; font-weight: 600">Fill selection</div>
+      </aside>
+    </div>
+  </section>
+
+  <div style="display: flex; align-items: flex-start; gap: 24px; padding: 24px; box-sizing: border-box">
+
+    <!-- 720 px window: at 800 px and under the search pill takes a second row -->
+    <section class="rise d2" aria-label="Desktop window at 720 px" style="width: 720px; flex: none; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: {{t.onSurfaceVariant}}">Narrow window, 720 px</span>
+      <div style="position: relative; display: flex; flex-direction: column; border-radius: 8px; overflow: hidden; border: 1px solid {{t.outlineVariant}}; background: {{t.surface}}; box-shadow: 0 12px 32px rgba(0,0,0,.28)">
+        <header style="position: relative; box-sizing: border-box; height: 122px; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background-color: {{t.surface}}; background-image: {{zoneFill}}">
+          <div style="display: flex; align-items: center; gap: 8px; height: 48px; padding-right: 136px">
+            <div aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 12px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; display: grid; place-items: center">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7l8-4 8 4-8 4-8-4z"></path><path d="M4 7v10l8 4 8-4V7"></path><path d="M12 11v10"></path></svg>
+            </div>
+            <div style="display: flex; flex-direction: column; flex: 1; min-width: 0; padding-left: 4px">
+              <span style="font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.3px; font-variation-settings: 'wdth' 110; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Survival Island</span>
+              <span style="font-size: 12px; line-height: 16px; color: {{t.onSurfaceVariant}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">v0.1.0 · updated 2026-11-23 16:45:12 EST (UTC−05:00)</span>
+            </div>
+            <button aria-label="Help" onClick="{{hitHelp}}" style="width: 44px; height: 44px; flex: none; border-radius: 22px; border: 0; background: {{t.surface}}; color: {{t.onSurfaceVariant}}; display: grid; place-items: center">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 115 0c0 1.7-2.5 2-2.5 4"></path><path d="M12 17.2v.3"></path></svg>
+            </button>
+            <button aria-label="{{bellLabel}}" onClick="{{hitBell}}" style="position: relative; width: 44px; height: 44px; flex: none; border-radius: 22px; border: 0; background: {{t.surface}}; color: {{t.onSurfaceVariant}}; display: grid; place-items: center">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10 21h4"></path></svg>
+              <span style="display: {{badgeShow}}; position: absolute; top: 6px; right: 6px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: {{t.error}}; color: {{t.onError}}; font-size: 11px; line-height: 16px">2</span>
+            </button>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; height: 46px; box-sizing: border-box; padding: 0 8px 0 16px; border-radius: 23px; background: {{t.surfaceContainerHigh}}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.onSurfaceVariant}}" stroke-width="2" aria-hidden="true" style="flex: none"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+            <label for="wcmdNarrow" style="position: absolute; left: -9999px">Type to find commands and settings</label>
+            <input id="wcmdNarrow" placeholder="Type to find commands and settings" style="flex: 1; min-width: 0; border: 0; background: transparent; color: {{t.onSurface}}; font-size: 16px; outline: none">
+            <button aria-label="Open regex builder" onClick="{{hitRegex}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.onSurfaceVariant}}; font-family: 'Roboto Mono', monospace; font-size: 13px">.*</button>
+            <span style="padding: 0 8px; font-size: 12px; white-space: nowrap; color: {{t.onSurfaceVariant}}">Ctrl+Shift+F</span>
+          </div>
+          <div class="sys" role="group" aria-label="Window buttons drawn by Windows, 140 px wide and 72 px tall" style="position: absolute; top: 0; right: 0; width: 140px; height: 72px; box-sizing: border-box; display: flex; background: {{t.surface}}; outline: {{sysOutline}}; outline-offset: -2px">
+            <button aria-label="Minimise" onClick="{{hitMin}}" style="flex: 1; border: 0; border-radius: 0; background: transparent; color: {{t.onSurface}}; display: grid; place-items: center">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1 6h10"></path></svg>
+            </button>
+            <button aria-label="{{maxLabel}}" aria-pressed="{{maxed}}" onClick="{{hitMax}}" style="flex: 1; border: 0; border-radius: 0; background: transparent; color: {{t.onSurface}}; display: grid; place-items: center">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="{{maxPath}}"></path></svg>
+            </button>
+            <button class="shut" aria-label="Close" onClick="{{hitClose}}" style="flex: 1; border: 0; border-radius: 0; background: transparent; color: {{t.onSurface}}; display: grid; place-items: center">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"></path></svg>
+            </button>
+          </div>
+        </header>
+        <div style="display: flex; gap: 8px; padding: 4px 8px 8px; height: 300px; box-sizing: border-box">
+          <nav aria-label="Tabs, icons only" style="width: 56px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0; box-sizing: border-box; border-radius: 20px; background: {{t.surfaceContainerLow}}">
+            <sc-for list="{{rail}}" as="r" hint-placeholder-count="7"><span aria-hidden="true" style="{{r.style}}"></span></sc-for>
+          </nav>
+          <div aria-hidden="true" style="flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(16, 1fr); gap: 1px; border-radius: 20px; overflow: hidden">
+            <sc-for list="{{cellsNarrow}}" as="c" hint-placeholder-count="32"><div style="{{c.style}}"></div></sc-for>
+          </div>
+        </div>
+      </div>
+      <p style="margin: 4px 0 0; color: {{t.onSurfaceVariant}}; line-height: 20px">At 800 px and under the search pill moves to a second, full-width row and the header grows to about 122 px. The language chips leave the header; language is chosen in Settings. The 140 px at the top right stays free. At 440 px and under the logo is hidden as well (described here, not drawn).</p>
+    </section>
+
+    <!-- Before and after -->
+    <section class="rise d3" aria-label="Before and after" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px 28px; box-sizing: border-box; border-radius: 40px 40px 40px 12px; background: {{t.surfaceContainerLow}}">
+      <h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 900">The app header is the title bar</h1>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: {{t.onSurfaceVariant}}">Before · 3 rows</span>
+          <div aria-hidden="true" style="border-radius: 8px; overflow: hidden; border: 1px solid {{t.outlineVariant}}; font-size: 11px">
+            <div class="fold" style="max-height: 34px"><div style="height: 32px; display: flex; align-items: center; padding: 0 10px; background: {{t.surfaceContainerHighest}}; color: {{t.onSurfaceVariant}}"><span style="flex: 1">Map Editor</span><span style="letter-spacing: 10px">−▢✕</span></div></div>
+            <div class="fold" style="max-height: 34px"><div style="height: 28px; display: flex; align-items: center; gap: 14px; padding: 0 10px; background: {{t.surfaceContainerHigh}}; color: {{t.onSurfaceVariant}}"><span>File</span><span>Edit</span><span>View</span><span>Window</span></div></div>
+            <div style="height: 76px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: {{t.surface}}"><span style="width: 24px; height: 24px; border-radius: 8px; background: {{t.primaryContainer}}"></span><span style="font-weight: 700; font-size: 14px">Survival Island</span><span style="flex: 1; height: 28px; border-radius: 14px; background: {{t.surfaceContainerHigh}}"></span></div>
+          </div>
+          <span style="color: {{t.onSurfaceVariant}}; line-height: 20px">A plain Windows title bar, then a File, Edit, View, Window menu row, then the app header.</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: {{t.primary}}">After · 1 row, 76 px</span>
+          <div aria-hidden="true" style="border-radius: 8px; overflow: hidden; border: 2px solid {{t.primary}}; font-size: 11px">
+            <div style="height: 76px; display: flex; align-items: center; gap: 8px; padding: 0 0 0 10px; background: {{t.surface}}"><span style="width: 24px; height: 24px; border-radius: 8px; background: {{t.primaryContainer}}"></span><span style="font-weight: 700; font-size: 14px">Survival Island</span><span style="flex: 1; height: 28px; border-radius: 14px; background: {{t.surfaceContainerHigh}}"></span><span style="align-self: stretch; display: grid; place-items: center; padding: 0 10px; letter-spacing: 10px; color: {{t.onSurfaceVariant}}">−▢✕</span></div>
+          </div>
+          <span style="color: {{t.onSurfaceVariant}}; line-height: 20px">One bar. The title bar and menu row no longer take room above the map, and the window buttons sit on the header colour.</span>
+        </div>
+      </div>
+      <ul style="margin: 0; padding: 0 0 0 20px; display: flex; flex-direction: column; gap: 6px; line-height: 20px">
+        <li>Empty parts of the header drag the window. Every button, chip and the search field stays clickable.</li>
+        <li>Windows draws minimise, maximise and close as an overlay at the top right, 140 px wide and 72 px tall, on the header surface colour in light and dark. The header keeps that space free at every width.</li>
+        <li>No account button on the desktop: the app opens without an account.</li>
+        <li>The old menu is never shown. It stays registered only so that its keyboard shortcuts keep working.</li>
+        <li>This board was drawn after the code, from measurements of the built app.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"showZones":{"editor":"boolean","default":true},"seed":{"editor":"color","default":"#4C8C4A"},"motion":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1090}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dark = this.props.dark ?? true;
+    const t = dark ? {
+      primary:'#8FD88A', onPrimary:'#00390A', primaryContainer:'#1B5220', onPrimaryContainer:'#AAF5A4', inversePrimary:'#2E6B2C',
+      secondaryContainer:'#3B4B38', onSecondaryContainer:'#D6E8CF', tertiaryContainer:'#1F4D53', onTertiaryContainer:'#BCEBF2', error:'#FFB4AB', onError:'#690005',
+      surface:'#10140F', surfaceContainerLowest:'#0B0F0A', surfaceContainerLow:'#181D17', surfaceContainer:'#1C211B', surfaceContainerHigh:'#262B25', surfaceContainerHighest:'#31362F',
+      onSurface:'#E0E4DA', onSurfaceVariant:'#C2C9BD', outline:'#8C9388', outlineVariant:'#42493F', inverseSurface:'#E0E4DA', inverseOnSurface:'#2D322B'
+    } : {
+      primary:'#2E6B2C', onPrimary:'#FFFFFF', primaryContainer:'#AFF4A6', onPrimaryContainer:'#002204', inversePrimary:'#8FD88A',
+      secondaryContainer:'#D6E8CF', onSecondaryContainer:'#111F0F', tertiaryContainer:'#BCEBF2', onTertiaryContainer:'#001F23', error:'#BA1A1A', onError:'#FFFFFF',
+      surface:'#F7FBF1', surfaceContainerLowest:'#FFFFFF', surfaceContainerLow:'#F1F5EB', surfaceContainer:'#EBEFE5', surfaceContainerHigh:'#E5EAE0', surfaceContainerHighest:'#E0E4DA',
+      onSurface:'#181D17', onSurfaceVariant:'#42493F', outline:'#72796E', outlineVariant:'#C2C9BD', inverseSurface:'#2D322B', inverseOnSurface:'#EEF2E8'
+    };
+    const seed = this.props.seed ?? '#4C8C4A';
+    if (seed.toLowerCase() !== '#4c8c4a') { t.primary = seed; t.onPrimary = '#FFFFFF'; }
+    const st = this.state ?? {};
+    const set = (x) => this.setState(x);
+    const showZones = this.props.showZones ?? true;
+    const tint = /^#[0-9a-f]{6}$/i.test(t.primary) ? t.primary + '40' : 'rgba(128,128,128,.25)';
+    const zoneFill = showZones ? 'repeating-linear-gradient(135deg, ' + tint + ' 0 2px, transparent 2px 10px)' : 'none';
+    const seg = (on) => 'height: 40px; padding: 0 16px; border: 0; font-size: 14px; font-weight: 500; ' + (on ? 'background: ' + t.secondaryContainer + '; color: ' + t.onSecondaryContainer : 'background: transparent; color: ' + t.onSurface);
+    const langList = [['en','English'],['yue','粵語'],['both','EN + 粵']];
+    const lang = st.lang ?? 'en';
+    const langs = langList.map(([id, label]) => ({ label, active: id === lang, style: seg(id === lang), pick: () => set({ lang: id, last: 'Clicked: language ' + label }) }));
+    const maxed = Boolean(st.maxed);
+    const unread = st.unread ?? true;
+    const hit = (what) => () => set({ last: 'Clicked: ' + what });
+    const all = ['Worlds', 'Editor', 'History', 'Tools', 'Guide', 'Settings', 'About'];
+    const tabs = all.map((label) => ({ label, style: 'display: flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 20px; font-weight: 500; ' + (label === 'Editor' ? 'background: ' + t.secondaryContainer + '; color: ' + t.onSecondaryContainer : 'color: ' + t.onSurfaceVariant) }));
+    const rail = all.map((label) => ({ style: 'width: 36px; height: 28px; border-radius: 14px; background: ' + (label === 'Editor' ? t.secondaryContainer : t.surfaceContainerHigh) }));
+    const pal = ['#3e6b30','#4a7a38','#567f3f','#6f8a4a','#2c5a86','#356a9a','#6a6f72','#c8bf98','#7c6a4a'];
+    const grid = (cols, rows) => Array.from({ length: cols * rows }, (_, i) => {
+      const x = i % cols, z = Math.floor(i / cols);
+      const d = Math.abs(x - (Math.round(cols * 0.42) + Math.round(3 * Math.sin(z / 2.2))));
+      const n = (x * 31 + z * 17 + x * z) % 13;
+      const c = d < 2 ? pal[4 + (n % 2)] : d === 2 ? pal[7] : n === 0 ? pal[6] : n === 1 ? pal[8] : pal[n % 4];
+      return { style: 'background: ' + c };
+    });
+    return {
+      t, motionClass: (this.props.motion ?? true) ? 'moving' : 'still', showZones, zoneFill,
+      sysOutline: showZones ? '2px dashed ' + t.primary : 'none',
+      langs,
+      maxed, maxLabel: maxed ? 'Restore' : 'Maximise', maxPath: maxed ? 'M3.5 3.5V1.5h7v7h-2M1.5 3.5h7v7h-7z' : 'M1.5 1.5h9v9h-9z',
+      hitMax: () => set({ maxed: !maxed, last: maxed ? 'System button: restore' : 'System button: maximise' }),
+      hitMin: hit('system minimise'), hitClose: hit('system close'),
+      hitHelp: hit('Help'), hitRegex: hit('regex builder'),
+      hitBell: () => set({ unread: false, last: 'Clicked: Notifications' }),
+      badgeShow: unread ? 'block' : 'none', bellLabel: unread ? 'Notifications, 2 unread' : 'Notifications',
+      last: st.last ?? 'Click any control',
+      tabs, rail, cells: grid(24, 8), cellsNarrow: grid(16, 6)
+    };
+  }
+}
+</script>
+</body>
+</html>

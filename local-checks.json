@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "ranAt": "2026-11-28T05:13:47Z",
-  "fingerprint": "7adf76dc94936666b57bb5dccdabfcf4c29432455c2d1a9eea0b664a1f9995ab",
+  "ranAt": "2026-11-28T23:26:44Z",
+  "fingerprint": "1402b73d7429c37db0cf6e32502973dc67defae0649b2a892fc45f146a785671",
   "checks": [
     {
       "name": "type check",
@@ -10,7 +10,7 @@
     {
       "name": "tests",
       "ok": true,
-      "passed": 264,
+      "passed": 265,
       "failed": 0,
       "skipped": 0
     }

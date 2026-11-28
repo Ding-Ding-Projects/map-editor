@@ -5,6 +5,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 // app, the deploy app or the site really uses. The few board-only items are listed by hand below.
 const SOURCES = ['src/ui/i18n.ts', 'src/ui/main.ts', 'src/ui/worlds.ts', 'src/deploy/ui.ts', 'src/ui/tools.ts', 'src/ui/docs.ts', 'src/ui/tickets.ts', 'site/build.mjs', 'site/content.mjs', 'src/ui/sketch.ts', 'src/ui/regex.ts', 'src/ui/palette.ts', 'src/ui/tour.ts', 'src/ui/colorpicker.ts', 'src/ui/onboarding.ts'];
 const BOARD_ONLY: Record<string, string[]> = {
+  DesktopTopBar: ['The app header is the title bar'], // the board's own caption heading, not an app label
   FirstRun: ['Try it failing'],                       // a control of the board that shows the failure result
   History: ['From 2026-11-16 · To 2026-11-23'],       // the app's From and To fields, drawn with example dates
   Phone: ['Run Fill'],
