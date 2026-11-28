@@ -1343,3 +1343,18 @@ details.set-more ul { margin: 4px 0 6px; padding-inline-start: 20px; display: gr
 /* Narrow desktop windows: search gets its own row, so the name keeps the room beside the window buttons. */
 @media (max-width: 800px) { .desktop-frame .top .brand { flex: 1 1 0; } .desktop-frame .top .search-pill { order: 9; flex: 1 1 100%; max-width: none; } }
 @media (max-width: 440px) { .desktop-frame .top .brand .logo { display: none; } }
+
+/* ================= Editor: the 3D fly view and the switch to the flat map ================= */
+.view-switch { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--md-sys-color-surface-container-highest); }
+.view-switch button { all: unset; box-sizing: border-box; min-width: 56px; height: 32px; padding: 0 12px; border-radius: 16px; text-align: center; font-weight: 700; cursor: pointer; transition: border-radius .22s, background-color .18s; }
+.view-switch button[aria-pressed="true"] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-radius: 10px; }
+.view-switch button:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.map canvas#fly, .dock .map canvas#fly { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; cursor: crosshair; touch-action: none; }
+.map canvas#fly[hidden], .dock .map canvas#fly[hidden], .fly-info[hidden] { display: none; }
+.map canvas#fly:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: -3px; }
+.fly-info { position: absolute; left: 12px; right: 12px; bottom: 16px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; text-align: center; }
+.fly-info > * { padding: 6px 14px; border-radius: 16px; background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); font-size: 12px; }
+.fly-info output { font-family: 'Roboto Mono', monospace; }
+.map.flying canvas#map { visibility: hidden; }
+.map.flying .map-toolbar, .map.flying .coords, .map.flying .mt-status, .map.flying .goto-form { display: none; }
+@media (prefers-reduced-motion: reduce) { .view-switch button { transition: none; } }

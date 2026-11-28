@@ -43,6 +43,7 @@ import { colorPicker, applyRainbowSpeed } from './colorpicker.js';
 import { RAINBOW } from './color.js';
 import { blockColor } from '../core/colors.js';
 import { MapTiles, visibleTiles, tileRect, TILE_CHUNKS, TILE_BLOCKS } from './maptiles.js';
+import { startFly, type Camera } from './fly3d.js';
 import { argbFromHex, themeFromSourceColor, applyTheme as applyM3Theme } from '@material/material-color-utilities';
 import { notesPanel as notesPanelImpl } from './notes.js';
 import { contextMenu, initMenus, type MenuItem } from './menu.js';
@@ -58,10 +59,10 @@ import { readVocabFile, readWordsCache, VocabError, VOCAB_LIMITS, type VocabProb
 if (typescaleStyles.styleSheet) document.adoptedStyleSheets.push(typescaleStyles.styleSheet);
 
 // ---------- state ----------
-interface Prefs extends I18nState { appName: string; emojiDialogs: boolean; filtersCollapsed: boolean; tones: Record<string, string>; focusMode: boolean; schoolMode: boolean; dark: boolean; reduceMotion: boolean; largeText: boolean; dimSum: boolean; takeovers: boolean; lockedSettings: string[]; layoutLocked: boolean; tabsLocked: boolean; settingsLocked: boolean; quietHours: boolean; quietFrom: string; quietTo: string; narrate: boolean; narrateRate: number; darkSchedule: boolean; darkFrom: string; darkTo: string; editLock: boolean; tourOffered: boolean; tourResume: { name: string; step: number } | null; sounds: boolean; soundVolume: number; settingsSection: string; closedTabs: string[]; tab: string; seed: string; rainbowSpeed: number; onboarded: boolean; onboardStep: number }
+interface Prefs extends I18nState { editorView: 'fly' | 'map'; appName: string; emojiDialogs: boolean; filtersCollapsed: boolean; tones: Record<string, string>; focusMode: boolean; schoolMode: boolean; dark: boolean; reduceMotion: boolean; largeText: boolean; dimSum: boolean; takeovers: boolean; lockedSettings: string[]; layoutLocked: boolean; tabsLocked: boolean; settingsLocked: boolean; quietHours: boolean; quietFrom: string; quietTo: string; narrate: boolean; narrateRate: number; darkSchedule: boolean; darkFrom: string; darkTo: string; editLock: boolean; tourOffered: boolean; tourResume: { name: string; step: number } | null; sounds: boolean; soundVolume: number; settingsSection: string; closedTabs: string[]; tab: string; seed: string; rainbowSpeed: number; onboarded: boolean; onboardStep: number }
 const PREFS_KEY = 'map-editor.prefs.v1';
 const DEFAULT_SEED = '#4c8c4a';
-const defaults: Prefs = { appName: '', emojiDialogs: false, filtersCollapsed: false, tones: {}, focusMode: false, schoolMode: false, lang: 'en', funnyEn: 5, funnyYue: 5, dark: matchMedia('(prefers-color-scheme: dark)').matches, reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, largeText: false, dimSum: true, takeovers: true, lockedSettings: [], layoutLocked: false, tabsLocked: false, settingsLocked: false, quietHours: false, quietFrom: '22:00', quietTo: '07:00', narrate: false, narrateRate: 10, darkSchedule: false, darkFrom: '19:00', darkTo: '07:00', editLock: false, tourOffered: false, tourResume: null, sounds: true, soundVolume: 40, settingsSection: 'language', closedTabs: [], tab: 'worlds', seed: DEFAULT_SEED, rainbowSpeed: 3, onboarded: false, onboardStep: 0 };
+const defaults: Prefs = { editorView: 'fly', appName: '', emojiDialogs: false, filtersCollapsed: false, tones: {}, focusMode: false, schoolMode: false, lang: 'en', funnyEn: 5, funnyYue: 5, dark: matchMedia('(prefers-color-scheme: dark)').matches, reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, largeText: false, dimSum: true, takeovers: true, lockedSettings: [], layoutLocked: false, tabsLocked: false, settingsLocked: false, quietHours: false, quietFrom: '22:00', quietTo: '07:00', narrate: false, narrateRate: 10, darkSchedule: false, darkFrom: '19:00', darkTo: '07:00', editLock: false, tourOffered: false, tourResume: null, sounds: true, soundVolume: 40, settingsSection: 'language', closedTabs: [], tab: 'worlds', seed: DEFAULT_SEED, rainbowSpeed: 3, onboarded: false, onboardStep: 0 };
 /** Settings switch id → the preference it turns on and off. */
 const SWITCH_PREF: Record<string, keyof Prefs> = { dark: 'dark', ds: 'dimSum', dsched: 'darkSchedule', elock: 'editLock', emoji: 'emojiDialogs', focus: 'focusMode', llock: 'layoutLocked', lt: 'largeText', nar: 'narrate', quiet: 'quietHours', rm: 'reduceMotion', school: 'schoolMode', slock: 'settingsLocked', snd: 'sounds', tko: 'takeovers', tlock: 'tabsLocked' };
 /** Preferences whose built-in value is read from the device. */
@@ -931,7 +932,7 @@ function worldsScreen(view: HTMLElement) {
     browse: desktopBridge?.pickFolder,
     open: async (w) => {
       const r = await api('/api/worlds/open', { method: 'POST', body: { path: w.path } });
-      world = { ...r.info }; dim = 'overworld'; fitPending = true; mapView = undefined; pickedBlocks = []; worldBlocks = [];
+      world = { ...r.info }; dim = 'overworld'; fitPending = true; mapView = undefined; flyCamera = undefined; pickedBlocks = []; worldBlocks = [];
       const sp = world!.spawn ?? { x: 0, y: 64, z: 0 };
       Object.assign(sel, { x1: sp.x - 8, y1: sp.y - 1, z1: sp.z - 8, x2: sp.x + 7, y2: sp.y - 1, z2: sp.z + 7 }); prefs.tab = 'editor'; savePrefs(); render(); },
   });
@@ -943,6 +944,9 @@ let setMapMode: ((m: MapMode) => void) | undefined;
 let selectTool: ((op: string) => void) | undefined;
 /** Drops the previous editor map's tiles and listeners when a new one is mounted. */
 let disposeMap: (() => void) | undefined;
+let disposeFly: (() => void) | undefined;
+/** Where the fly view was looking, kept while a world is open. */
+let flyCamera: Camera | undefined;
 
 async function undoLast() {
   if (!world) return;
@@ -973,8 +977,10 @@ async function editorView(view: HTMLElement): Promise<void> {
   root.innerHTML = `<div class="editor">
     <section class="map card flat"><div class="map-bar">
         <md-chip-set aria-label="Dimension">${(world.dimensions?.length ? world.dimensions : ['overworld']).map((d) => `<md-filter-chip data-dim="${d}" label="${esc(tx(d as Key))}" ${d === dim ? 'selected' : ''}></md-filter-chip>`).join('')}</md-chip-set>
-        <span class="spacer"></span><md-filled-tonal-button id="undo" title="${esc(shownKey(UNDO_KEY))}" aria-keyshortcuts="${esc(ariaKey(UNDO_KEY))}">${esc(tx('undo'))}</md-filled-tonal-button></div>
+        <span class="spacer"></span><div class="view-switch" role="group" aria-label="${esc(tx('viewSwitch'))}">${(['fly', 'map'] as const).map((v) => `<button type="button" data-view="${v}" aria-pressed="false">${esc(tx(v === 'fly' ? 'viewFly' : 'viewMap'))}</button>`).join('')}</div><md-filled-tonal-button id="undo" title="${esc(shownKey(UNDO_KEY))}" aria-keyshortcuts="${esc(ariaKey(UNDO_KEY))}">${esc(tx('undo'))}</md-filled-tonal-button></div>
       <canvas id="map" role="img" tabindex="0" aria-label="Top-down map"></canvas>
+      <canvas id="fly" role="application" tabindex="0" aria-label="${esc(tx('flyView'))}. ${esc(tx('flyHint'))}" hidden></canvas>
+      <div class="fly-info" hidden><output id="fly-status"></output><span>${esc(tx('flyHint'))}</span></div>
       <div class="coords md-typescale-body-small" id="coords">x 0 · z 0</div>
       <div class="map-toolbar" role="toolbar" aria-label="${esc(tx('mapTools'))}">
         ${MAP_MODES.map((m) => `<button type="button" data-mode="${m}" aria-pressed="${m === mapMode}" title="${esc(tx(`mode_${m}` as Key))} (${MAP_MODE_KEYS[m]})" aria-label="${esc(tx(`mode_${m}` as Key))}"><span class="lbl">${esc(tx(`mode_${m}` as Key))}</span></button>`).join('')}
@@ -1240,6 +1246,41 @@ async function editorView(view: HTMLElement): Promise<void> {
   canvas.dataset.mode = mapMode;
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); scale = Math.max(0.5, Math.min(16, scale * (e.deltaY < 0 ? 1.25 : 0.8))); keepView(true); tiles.retry(); drawMap(); }, { passive: false });
   syncSel = () => toolEl.querySelectorAll<HTMLInputElement>('.coords-grid md-outlined-text-field').forEach((f) => { f.value = String((sel as Record<string, number>)[f.getAttribute('name')!]); });
+  mountFly();
+  /** The 3D fly view and the switch between it and the flat map. */
+  function mountFly() {
+    disposeFly?.();
+    const flyCanvas = mapEl.querySelector<HTMLCanvasElement>('#fly')!, info = mapEl.querySelector<HTMLElement>('.fly-info')!, output = mapEl.querySelector<HTMLOutputElement>('#fly-status')!;
+    const colour = (name: string): [number, number, number] => { const n = parseInt(getComputedStyle(document.documentElement).getPropertyValue(`--md-sys-color-${name}`).trim().slice(1), 16) || 0; return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
+    const show = (c: Camera) => { flyCamera = c; output.value = tx('flyStatus', { x: Math.floor(c.x), y: Math.floor(c.y), z: Math.floor(c.z), speed: Math.round(c.speed) }); };
+    let fly: ReturnType<typeof startFly>;
+    const setView = (mode: 'fly' | 'map') => {
+      if (mode === 'fly' && !fly) {
+        const spawn = world?.spawn ?? { x: 0, y: 70, z: 0 };
+        const start = flyCamera ?? { x: spawn.x + 0.5, y: spawn.y + 24, z: spawn.z - 40, yaw: 0, pitch: -0.5, speed: 20 };
+        try {
+          fly = startFly({
+            canvas: flyCanvas, camera: start, dimension: () => dim, selection: () => sel, moved: show,
+            colours: () => ({ sky: colour('surface-container-lowest'), line: colour('primary') }),
+            load: (d, cx, cz) => api<ArrayBuffer>(`/api/mesh?dim=${d}&cx=${cx}&cz=${cz}`),
+            broke: (err) => notify((err as Error).message, true),
+          });
+        } catch (err) { notify((err as Error).message, true); }
+        if (fly) show(start); else { notify(tx('flyUnavailable'), true); mode = 'map'; }
+      }
+      mapEl.classList.toggle('flying', mode === 'fly');
+      flyCanvas.hidden = info.hidden = mode !== 'fly';
+      mapEl.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === mode)));
+      if (mode === 'fly') fly!.redraw(); else drawMap();
+    };
+    mapEl.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => b.addEventListener('click', () => { prefs.editorView = b.dataset.view as 'fly' | 'map'; savePrefs(); setView(prefs.editorView); }));
+    const changed = () => fly?.reload(), reselect = () => fly?.redraw();
+    document.addEventListener('world-changed', changed); document.addEventListener('history-changed', changed); window.addEventListener('focus', changed);
+    toolEl.addEventListener('input', reselect);
+    mapEl.querySelectorAll<HTMLElement>('[data-dim]').forEach((c) => c.addEventListener('click', reselect));
+    disposeFly = () => { document.removeEventListener('world-changed', changed); document.removeEventListener('history-changed', changed); window.removeEventListener('focus', changed); fly?.dispose(); fly = undefined; };
+    setView(prefs.editorView);
+  }
   // Until the person moves the map themselves, it stays fitted to the world as the panel settles into its size.
   new ResizeObserver(async () => { drawSel(); if ((fitPending || !mapView?.moved) && canvas.clientWidth > 0) { fitPending = false; await fitToWorld(); keepView(false); } drawMap(); }).observe(canvas);
   const histEl = document.createElement('div'); histEl.className = 'panel-scroll';
@@ -1499,7 +1540,7 @@ async function historyView(view: HTMLElement, embedded = false): Promise<void> {
           const r = await api<{ path: string; name: string }>('/api/history/copy', { method: 'POST', body: { sha: e.sha } });
           notify(tx('hCopyMade', { name: r.name }), false, { label: tx('hCopyOpen'), run: async () => {
             const o = await api('/api/worlds/open', { method: 'POST', body: { path: r.path } });
-            world = { ...o.info }; dim = 'overworld'; fitPending = true; mapView = undefined; pickedBlocks = []; worldBlocks = []; prefs.tab = 'editor'; savePrefs(); render();
+            world = { ...o.info }; dim = 'overworld'; fitPending = true; mapView = undefined; flyCamera = undefined; pickedBlocks = []; worldBlocks = []; prefs.tab = 'editor'; savePrefs(); render();
           } });
           play('success');
         } catch (err) { notify((err as Error).message, true); } finally { b.disabled = false; }

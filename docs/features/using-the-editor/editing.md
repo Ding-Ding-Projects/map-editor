@@ -6,6 +6,12 @@
 
 Category: [Using the editor](README.md) · [Read on the website, with pictures](https://ding-ding-projects.github.io/map-editor/editing/)
 
+## 3D fly view
+
+The editor opens in a 3D view you fly through, like Amulet Map Editor. W, A, S and D move, Space goes up, Shift goes down, dragging looks around (so do the arrow keys) and scrolling changes your speed. The selection is outlined and the tools beside the view work on it. The 3D and Map buttons above the view switch between flying and the flat map; your choice is remembered. Blocks are drawn as flat coloured cubes for now, and boxes are still drawn on the map or typed in as numbers.
+
+編輯器一開就係一個可以飛入去睇嘅立體畫面，好似 Amulet Map Editor 噉。W、A、S、D 移動，Space 升，Shift 降，拖動就轉頭望（方向掣都得），碌滑鼠改速度。揀咗嘅範圍會有框，旁邊啲工具就係做喺嗰度。畫面上面嘅立體同地圖兩個掣可以切換飛行同平面地圖，你揀邊個佢會記住。暫時啲方塊係淨色正方體，揀範圍仍然要喺地圖度畫或者打數字。
+
 ## The map
 
 The Map panel shows each column from above, shaded by height. Drag to pan, scroll to zoom, and hold Shift while dragging to draw a selection. The coordinates under the pointer are shown in the corner.

@@ -182,3 +182,10 @@ branch, checkout or stash. This section says what is finished, what is not, and 
 
 - `src/desktop/main.ts` hides the system title bar and shows the window buttons as an overlay; the page recolours them through `titleBarColors` whenever the theme changes. Drag and no-drag areas are at the end of `src/ui/styles.css`.
 - Checked as listed in `ROADMAP.md`. Keyboard shortcuts of the hidden menu were not pressed. The design canvas board was drawn after the code, not before it.
+
+## 3D fly view, stage one, 28 November 2026
+
+- `src/core/mesh.ts` lists the visible faces of a chunk, `/api/mesh` serves them, `src/ui/fly3d.ts` draws them with WebGL 2 and `mountFly` in `src/ui/main.ts` adds the 3D / Map switch. The view is saved in the preferences and starts as 3D.
+- The goal, chosen by the maintainer, is the layout and behaviour of the original Amulet editor. The remaining stages are in `ROADMAP.md`. Amulet source for reference: `amulet_map_editor/programs/edit` (tools in `api/ui/tool_manager.py`, keys in `api/key_config.py`).
+- Blocks are flat colours, every block is a full cube, and 13 x 13 chunks around the camera are drawn. Speed on large worlds has not been measured.
+- The board `design/canvas/FlyView.dc.html` has not been viewed rendered or published to a design project.

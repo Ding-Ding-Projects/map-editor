@@ -15,10 +15,11 @@ State on 2026-11-28:
   Linux for the record. Check the newest Build and release run before relying on a release.
 
 Next, in this order:
-1. The desktop top bar is built (the header is the title bar). Its canvas board is design/canvas/DesktopTopBar.dc.html (not yet viewed rendered).
-   Try window dragging, the hidden menu's shortcuts and the installed package.
-2. Compare the editor with Amulet Map Editor (a checkout may sit next to this repository) and bring layout and
-   behaviour closer to it, again designed on the canvas first.
+1. The goal is the original Amulet editor. Stage one (3D fly view, src/ui/fly3d.ts and src/core/mesh.ts) is built.
+   Do stage two, box selection by clicking in 3D, then the later stages listed in ROADMAP.md. Put each screen
+   on the design canvas (design/canvas), written by an Opus agent, before building it. The Amulet source may
+   sit next to this repository.
+2. Try the desktop top bar's window dragging and hidden menu shortcuts, and the installed package.
 3. The editor shows a sideways scrollbar and a cut-off version line at 1440 px wide, and logs
    "Identifier 'intermediateBody' has already been declared".
 

@@ -426,6 +426,14 @@ export async function createServer(opts: ServerOptions) {
       res.writeHead(200, { 'content-type': 'application/octet-stream', 'x-width': String(r.width), 'x-height': String(r.height), 'cache-control': 'no-store' });
       return res.end(Buffer.from(r.px.buffer, r.px.byteOffset, r.px.byteLength));
     }
+    if (p === '/api/mesh' && req.method === 'GET') {
+      const dim = (url.searchParams.get('dim') ?? 'overworld') as Dimension;
+      if (!DIMS.includes(dim)) throw new HttpError(400, 'Unknown dimension');
+      const q = url.searchParams;
+      const faces = await session.meshChunk(dim, int(q.get('cx'), 'cx', -1_875_000, 1_875_000), int(q.get('cz'), 'cz', -1_875_000, 1_875_000));
+      res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' });
+      return res.end(Buffer.from(faces.buffer, faces.byteOffset, faces.byteLength));
+    }
     if (p === '/api/render' && req.method === 'GET') {
       const dim = (url.searchParams.get('dim') ?? 'overworld') as Dimension;
       if (!DIMS.includes(dim)) throw new HttpError(400, 'Unknown dimension');

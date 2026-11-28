@@ -78,6 +78,16 @@
    "page": "editor",
    "is_interactive": true
   },
+  "FlyView.dc.html": {
+   "x": 2020,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Editor: 3D fly view",
+   "expand": "fill",
+   "page": "editor",
+   "is_interactive": true
+  },
   "Worlds.dc.html": {
    "x": 0,
    "y": 0,
@@ -304,6 +314,7 @@
  },
  "order": [
   "Main.dc.html",
+  "FlyView.dc.html",
   "Worlds.dc.html",
   "WorldsSelect.dc.html",
   "FirstRun.dc.html",
@@ -632,6 +643,14 @@
    "text": "Desktop app window: the app header is the title bar. Drawn after the code, from measurements of the built app. The plain Windows title bar and the File, Edit, View, Window menu row are gone; the old menu is never shown and stays registered only for its keyboard shortcuts. Header: logo, world name, version line, search pill, language chips, Help, Notifications. No account button, no Undo and no Saved on the desktop header. At 1440 px the header is 76 px tall. Windows draws minimise, maximise and close as an overlay at the top right, 72 px tall; about 137 px is free there in the app and the board draws 140 px. Striped areas drag the window; every control stays clickable. At 800 px and under the search pill moves to a second full-width row (header about 122 px) and the language chips leave the header (language is in Settings). At 440 px and under the logo is hidden too; that width is described on the board, not drawn.\nTry: Tweaks dark, showZones (stripes, legend and the dashed 140 px box), seed, motion; click the language chips, Help, Notifications, the regex button and the window buttons (maximise turns into restore) and watch the status text in the legend.\nNot yet checked in the app: the old menu keyboard shortcuts have not been pressed and tried; dragging the window with a real mouse; the installed package; macOS. Not drawn here: the 440 px width. Web app and appliance are unchanged and keep their account button.",
    "fill": "yellow",
    "page": "window"
+  },
+  "n_flyview": {
+   "x": 3540,
+   "y": 0,
+   "w": 420,
+   "text": "Editor, 3D fly view: stage one of an Amulet Map Editor style fly view. The map panel becomes a first-person 3D view of blocky terrain drawn as flat coloured faces (no textures), with the selection box outlined in 3D. Over the view: the dimension chip, the view switch (3D and Map) and Undo; a status pill with the camera coordinates and speed; the hint line W A S D to move, Space and Shift for up and down, drag to look, scroll to change speed. Header, tab rail and tool panel match the Editor workspace board; Undo moves from the header into the view bar.\nTry: switch between 3D and Map (the status pill shows speed in 3D and the chunk on the map; the hint line shows only in 3D); Tweaks dark (sky and panels change), seed (selection box and buttons follow it), motion (off stops the slow camera drift, the selection box pulse and the view fade; the system reduced-motion setting stops them too).\nNot built in stage one: Amulet's bottom tool row (Select, Paste, Operation, Import, Export, Chunk); box selecting by clicking in 3D (the box comes from the tool panel fields); resource pack textures; the projection and speed dialog. Nothing on this board is verified in the app yet.",
+   "fill": "yellow",
+   "page": "editor"
   }
  },
  "designSystems": []

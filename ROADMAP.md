@@ -165,7 +165,11 @@ Ticked means the built artifact was run and checked. Everything else says exactl
 - [x] Desktop app top bar: the app header is the title bar, the system draws only the window buttons in the theme colours, and the menu row is gone (its keyboard shortcuts stay registered). Seen in the unpackaged app on a hidden Windows desktop, dark and light, at 1440, 720 and 380 px. Dragging the window by the header with a real mouse, the installed package and macOS were not tried.
 - [x] Design canvas board for the new desktop top bar (`design/canvas/DesktopTopBar.dc.html`), drawn after the code. Not yet viewed rendered or published to a design project.
 - [ ] At 380 px the Worlds screen scrolls sideways because of the long worlds folder path.
-- [ ] Editor compared with Amulet Map Editor and brought closer to it in layout and behaviour.
+- [x] Amulet-style editor, stage one: a 3D fly view is the editor's main view (W A S D, Space and Shift, drag to look, scroll for speed), with the selection box, the existing tools and a 3D / Map switch. Tried in the unpackaged desktop app on a hidden Windows desktop with keys and pointer events made in the page; real keyboard and mouse, large real worlds, Bedrock worlds and the installed package were not tried.
+- [ ] Stage two: select boxes by clicking in the 3D view, with Amulet's keys (Ctrl adds a box, R and F change reach).
+- [ ] Stage three: Amulet's tool row along the bottom (Select, Paste, Operation, Import, Export, Chunk) and its top controls.
+- [ ] Stage four: resource pack textures, block shapes and lighting in the 3D view.
+- [ ] Stage five: orthographic projection, speed dialog and the rest of Amulet's camera controls.
 - [ ] Editor at 1440 px wide shows a sideways scrollbar under the workspace and cuts off the version line in the header.
 - [ ] The web page logs "Identifier 'intermediateBody' has already been declared" when the editor opens (present before the map change).
 - [ ] Twelve tests in eight files fail on a Windows checkout (same list before the map change).

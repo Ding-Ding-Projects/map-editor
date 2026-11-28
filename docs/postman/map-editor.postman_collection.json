@@ -333,6 +333,23 @@
           }
         },
         {
+          "name": "GET /api/mesh",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/mesh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "mesh"
+              ]
+            }
+          }
+        },
+        {
           "name": "GET /api/passkeys",
           "request": {
             "method": "GET",

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Map Editor fly view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #8FD88A;outline-offset:2px}
+@keyframes dc-rise{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes dc-fade{from{opacity:0;transform:scale(1.02)}to{opacity:1;transform:none}}
+@keyframes dc-drift{0%{transform:translate(0,0)}50%{transform:translate(-8px,4px)}100%{transform:translate(0,0)}}
+@keyframes dc-pulse{0%,100%{opacity:1}50%{opacity:.55}}
+.moving section,.moving aside,.moving header,.moving main,.moving nav,.moving footer{animation:dc-rise .6s cubic-bezier(.2,0,0,1) both}
+.moving aside{animation-delay:.08s}.moving main{animation-delay:.05s}.moving footer{animation-delay:.14s}
+.moving .view-in{animation:dc-fade .35s cubic-bezier(.2,0,0,1) both}
+.moving .fly-cam{animation:dc-drift 9s ease-in-out infinite}
+.moving .sel-box{animation:dc-pulse 2.4s ease-in-out infinite}
+.moving button,.moving a{transition:border-radius .22s cubic-bezier(.2,0,0,1),background-color .2s,transform .2s,box-shadow .2s}
+.moving button:hover,.moving a:hover{transform:translateY(-1px)}
+.moving button:active{transform:scale(.97)}
+.still *{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{motionClass}}" style="position: relative; min-height: 900px; display: flex; flex-direction: column; background: {{t.surface}}; color: {{t.onSurface}}; font-family: 'Roboto Flex', Roboto, system-ui, sans-serif; font-size: 14px">
+
+  <header style="position: relative; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; background: {{t.surface}}">
+    <div style="display: flex; align-items: center; gap: 12px; flex: 1 1 280px">
+      <div aria-hidden="true" style="width: 40px; height: 40px; border-radius: 12px; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; display: grid; place-items: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7l8-4 8 4-8 4-8-4z"></path><path d="M4 7v10l8 4 8-4V7"></path><path d="M12 11v10"></path></svg>
+      </div>
+      <div style="display: flex; flex-direction: column">
+        <span style="font-size: 32px; line-height: 36px; font-weight: 700; letter-spacing: -0.5px; font-variation-settings: 'wdth' 110">Survival Island</span>
+        <span style="font-size: 12px; line-height: 16px; color: {{t.onSurfaceVariant}}">v0.1.0 · updated 2026-11-28 10:20:05 EST (UTC−05:00)</span>
+      </div>
+    </div>
+    <div style="flex: 1 1 360px; max-width: 560px; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 8px 0 16px; border-radius: 28px; background: {{t.surfaceContainerHigh}}">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.onSurfaceVariant}}" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      <label for="cmd" style="position: absolute; left: -9999px">Type to find commands and settings</label>
+      <input id="cmd" placeholder="Type to find commands and settings" style="flex: 1; min-width: 0; border: 0; background: transparent; color: {{t.onSurface}}; font-size: 16px; outline: none">
+      <button aria-label="Open regex builder" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.onSurfaceVariant}}; font-family: 'Roboto Mono', monospace; font-size: 13px">.*</button>
+      <span style="padding: 0 8px; font-size: 12px; color: {{t.onSurfaceVariant}}">Ctrl+Shift+F</span>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+      <div role="group" aria-label="Language" style="display: flex; border: 1px solid {{t.outline}}; border-radius: 20px; overflow: hidden">
+        <sc-for list="{{langs}}" as="l" hint-placeholder-count="3">
+          <button onClick="{{l.pick}}" aria-pressed="{{l.active}}" style="{{l.style}}">{{l.label}}</button>
+        </sc-for>
+      </div>
+      <button aria-label="Account: Alex" style="height: 40px; padding: 0 16px 0 12px; border-radius: 20px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.primary}}; display: inline-flex; align-items: center; gap: 8px; font-weight: 600">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg><span>Alex</span>
+      </button>
+      <button aria-label="Notifications, 2 unread" style="position: relative; width: 48px; height: 48px; border-radius: 24px; border: 0; background: transparent; color: {{t.onSurfaceVariant}}; display: grid; place-items: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10 21h4"></path></svg>
+        <span style="position: absolute; top: 8px; right: 8px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: {{t.error}}; color: {{t.onError}}; font-size: 11px; line-height: 16px">2</span>
+      </button>
+      <span role="status" style="height: 40px; padding: 0 16px; border-radius: 20px; display: inline-flex; align-items: center; gap: 8px; background: {{t.surfaceContainerHigh}}; color: {{t.onSurfaceVariant}}; font-weight: 500">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Saved
+      </span>
+    </div>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 12px; min-height: 0">
+    <nav aria-label="Tabs" style="width: 220px; flex: none; display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 28px; background: {{t.surfaceContainerLow}}">
+      <span style="padding: 4px 12px 8px; font-size: 14px; font-weight: 500; color: {{t.onSurfaceVariant}}">Tabs · {{tabCount}} open</span>
+      <div role="tablist" aria-orientation="vertical" style="display: flex; flex-direction: column; gap: 2px">
+        <sc-for list="{{tabs}}" as="tab" hint-placeholder-count="7">
+          <div style="{{tab.style}}">
+            <button role="tab" aria-selected="{{tab.active}}" onClick="{{tab.pick}}" style="flex: 1; min-width: 0; height: 48px; padding: 0 8px 0 16px; text-align: left; border: 0; background: transparent; color: inherit; font-size: 14px; font-weight: 500">{{tab.label}}</button>
+            <sc-if value="{{tab.active}}" hint-placeholder-val="{{ false }}">
+              <button onClick="{{tab.close}}" style="height: 32px; padding: 0 12px; margin-right: 8px; border-radius: 16px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.onSecondaryContainer}}; font-size: 12px; font-weight: 500">Close</button>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+      <div style="height: 1px; background: {{t.outlineVariant}}; margin: 8px 12px"></div>
+      <button onClick="{{openAll}}" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 0; background: transparent; color: {{t.primary}}; text-align: left; font-weight: 500">Open every tab</button>
+      <button style="height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.onSurface}}; text-align: left; font-weight: 500">New tab</button>
+    </nav>
+
+    <section aria-label="Map" style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; border-radius: 28px; overflow: hidden; background: {{t.surfaceContainerLowest}}; position: relative">
+      <div style="flex: 1; min-height: 640px; position: relative; overflow: hidden">
+
+        <sc-if value="{{is3d}}" hint-placeholder-val="{{ true }}">
+          <div class="view-in" style="position: absolute; inset: 0">
+            <svg role="img" aria-label="First-person 3D view of the terrain with the selection box" viewBox="0 0 820 760" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block">
+              <defs>
+                <linearGradient id="fv-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="{{skyTop}}"></stop>
+                  <stop offset="1" stop-color="{{skyLow}}"></stop>
+                </linearGradient>
+              </defs>
+              <rect x="-40" y="-40" width="900" height="840" fill="url(#fv-sky)"></rect>
+              <g class="fly-cam">
+                <sc-for list="{{faces}}" as="f" hint-placeholder-count="900"><polygon points="{{f.pts}}" fill="{{f.fill}}" stroke="{{f.edge}}" stroke-width="0.6" stroke-linejoin="round"></polygon></sc-for>
+                <g class="sel-box">
+                  <sc-for list="{{selEdges}}" as="e" hint-placeholder-count="12"><line x1="{{e.x1}}" y1="{{e.y1}}" x2="{{e.x2}}" y2="{{e.y2}}" stroke="{{t.primary}}" stroke-width="2.5" stroke-linecap="round"></line></sc-for>
+                </g>
+              </g>
+              <g aria-hidden="true" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity=".85">
+                <line x1="402" y1="380" x2="418" y2="380"></line>
+                <line x1="410" y1="372" x2="410" y2="388"></line>
+              </g>
+            </svg>
+            <span style="position: absolute; left: {{selTagX}}; top: {{selTagY}}; height: 28px; padding: 0 12px; border-radius: 8px; background: {{t.inverseSurface}}; color: {{t.inverseOnSurface}}; font-family: 'Roboto Mono', monospace; font-size: 12px; line-height: 28px">8 × 6 × 7</span>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isMap}}" hint-placeholder-val="{{ false }}">
+          <div class="view-in" style="position: absolute; inset: 0">
+            <div role="img" aria-label="Top-down map of loaded chunks around the spawn" style="position: absolute; inset: 0; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 1px">
+              <sc-for list="{{cells}}" as="c" hint-placeholder-count="408">
+                <div style="{{c.style}}"></div>
+              </sc-for>
+            </div>
+            <div style="position: absolute; left: 32%; top: 30%; width: 24%; height: 26%; border-radius: 4px; border: 2px solid {{t.primary}}; background: rgba(143,216,138,.16)"></div>
+            <span style="position: absolute; left: calc(32% + 8px); top: calc(30% - 36px); height: 28px; padding: 0 12px; border-radius: 8px; background: {{t.inverseSurface}}; color: {{t.inverseOnSurface}}; font-family: 'Roboto Mono', monospace; font-size: 12px; line-height: 28px">8 × 6 × 7</span>
+          </div>
+        </sc-if>
+
+        <div role="toolbar" aria-label="View" style="position: absolute; left: 16px; right: 16px; top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 28px; background: {{barBg}}; backdrop-filter: blur(10px); box-shadow: 0 2px 6px rgba(0,0,0,.25)">
+          <button aria-haspopup="listbox" style="height: 40px; padding: 0 14px 0 16px; border-radius: 20px; border: 0; background: {{t.secondaryContainer}}; color: {{t.onSecondaryContainer}}; display: inline-flex; align-items: center; gap: 8px; font-weight: 500">Overworld<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+          <div role="group" aria-label="View" style="display: flex; border: 1px solid {{t.outline}}; border-radius: 20px; overflow: hidden">
+            <sc-for list="{{views}}" as="v" hint-placeholder-count="2">
+              <button onClick="{{v.pick}}" aria-pressed="{{v.active}}" style="{{v.style}}">{{v.label}}</button>
+            </sc-for>
+          </div>
+          <span style="flex: 1"></span>
+          <button style="height: 40px; padding: 0 16px; border-radius: 20px; border: 0; background: {{t.secondaryContainer}}; color: {{t.onSecondaryContainer}}; font-weight: 500; display: inline-flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h11a5 5 0 010 10h-3"></path></svg>Undo</button>
+        </div>
+
+        <div role="status" style="position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px; align-items: center; height: 40px; padding: 0 16px; border-radius: 20px; background: {{t.surfaceContainerHigh}}; color: {{t.onSurfaceVariant}}; font-family: 'Roboto Mono', monospace; font-size: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.2)">{{statusText}}</div>
+
+        <sc-if value="{{is3d}}" hint-placeholder-val="{{ true }}">
+          <div style="position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 340px); min-height: 40px; display: flex; align-items: center; padding: 0 16px; border-radius: 20px; background: {{t.inverseSurface}}; color: {{t.inverseOnSurface}}; font-size: 13px; text-align: center">W A S D to move, Space and Shift for up and down, drag to look, scroll to change speed</div>
+        </sc-if>
+      </div>
+    </section>
+
+    <aside aria-label="Fill tool" style="flex: 1 1 320px; max-width: 360px; display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 28px; background: {{t.surfaceContainerLow}}">
+      <div role="tablist" aria-label="Tools" style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{tools}}" as="tool" hint-placeholder-count="6">
+          <button role="tab" aria-selected="{{tool.active}}" onClick="{{tool.pick}}" style="{{tool.style}}">{{tool.label}}</button>
+        </sc-for>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div aria-hidden="true" style="width: 56px; height: 56px; border-radius: 18px 18px 18px 4px; background: {{t.tertiaryContainer}}; color: {{t.onTertiaryContainer}}; display: grid; place-items: center">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 11l-8-8-8 8 8 8 8-8z"></path><path d="M21 15s-2 2.5-2 4a2 2 0 004 0c0-1.5-2-4-2-4z"></path></svg>
+        </div>
+        <h2 style="margin: 0; font-size: 36px; line-height: 40px; font-weight: 700; letter-spacing: -0.5px">{{tool}}</h2>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{coords}}" as="k" hint-placeholder-count="6">
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: {{t.onSurfaceVariant}}">{{k.n}}
+            <input value="{{k.v}}" style="height: 48px; padding: 0 12px; border-radius: 4px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.onSurface}}; font-family: 'Roboto Mono', monospace; font-size: 14px">
+          </label>
+        </sc-for>
+      </div>
+      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: {{t.onSurfaceVariant}}">Block
+        <input value="minecraft:stone_bricks" style="height: 56px; padding: 0 16px; border-radius: 4px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.onSurface}}; font-family: 'Roboto Mono', monospace; font-size: 14px">
+      </label>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{recent}}" as="r" hint-placeholder-count="4">
+          <button style="height: 32px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.onSurfaceVariant}}; font-size: 14px">{{r}}</button>
+        </sc-for>
+      </div>
+      <span style="font-size: 14px; color: {{t.onSurfaceVariant}}">dx=8, dy=6, dz=7 · 336 blocks</span>
+      <button style="height: 56px; border-radius: 28px; border: 0; background: {{t.primary}}; color: {{t.onPrimary}}; font-size: 16px; font-weight: 600">Run {{tool}}</button>
+      <div style="display: flex; gap: 8px">
+        <button style="flex: 1; height: 40px; border-radius: 20px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.primary}}; font-weight: 500">Copy</button>
+        <button style="flex: 1; height: 40px; border-radius: 20px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.primary}}; font-weight: 500">Cut</button>
+        <button style="flex: 1; height: 40px; border-radius: 20px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.primary}}; font-weight: 500">Paste</button>
+      </div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"seed":{"editor":"color","default":"#4C8C4A"},"motion":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { const v = this.baseVals(); const s = this.props.seed ?? '#4C8C4A'; if (v.t && s.toLowerCase() !== '#4c8c4a') { v.t.primary = s; v.t.onPrimary = '#FFFFFF'; } v.motionClass = (this.props.motion ?? true) ? 'moving' : 'still'; v.selEdges = this.box(v.t); return v; }
+  // Camera and projection shared by the terrain and the selection box.
+  cam() { return { x: 0.5, y: 15, z: -3, pitch: 0.34, f: 520, cx: 410, cy: 380 }; }
+  project(c, X, Y, Z) {
+    const dx = X - c.x, dy = Y - c.y, dz = Z - c.z, sp = Math.sin(c.pitch), cp = Math.cos(c.pitch);
+    const zc = dz * cp - dy * sp, yc = dy * cp + dz * sp;
+    if (zc < 0.4) return null;
+    return [c.cx + c.f * dx / zc, c.cy - c.f * yc / zc, zc];
+  }
+  height(x, z) { return 6 + Math.round(2.6 * Math.sin(x / 3.1) + 2.2 * Math.cos(z / 4.3) + 1.3 * Math.sin((x + z) / 2.5)); }
+  box() {
+    const c = this.cam(), a = [-3, 7, 9], b = [5, 13, 16];
+    const p = (i) => [i & 1 ? b[0] : a[0], i & 2 ? b[1] : a[1], i & 4 ? b[2] : a[2]];
+    const pairs = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+    return pairs.map(([i, j]) => { const u = this.project(c, ...p(i)), w = this.project(c, ...p(j)); return u && w ? { x1: u[0].toFixed(1), y1: u[1].toFixed(1), x2: w[0].toFixed(1), y2: w[1].toFixed(1) } : null; }).filter(Boolean);
+  }
+  baseVals() {
+    const dark = this.props.dark ?? true;
+    const t = dark ? {
+      primary:'#8FD88A', onPrimary:'#00390A', primaryContainer:'#1B5220', onPrimaryContainer:'#AAF5A4', inversePrimary:'#2E6B2C',
+      secondaryContainer:'#3B4B38', onSecondaryContainer:'#D6E8CF', tertiaryContainer:'#1F4D53', onTertiaryContainer:'#BCEBF2', error:'#FFB4AB', onError:'#690005',
+      surface:'#10140F', surfaceContainerLowest:'#0B0F0A', surfaceContainerLow:'#181D17', surfaceContainer:'#1C211B', surfaceContainerHigh:'#262B25', surfaceContainerHighest:'#31362F',
+      onSurface:'#E0E4DA', onSurfaceVariant:'#C2C9BD', outline:'#8C9388', outlineVariant:'#42493F', inverseSurface:'#E0E4DA', inverseOnSurface:'#2D322B'
+    } : {
+      primary:'#2E6B2C', onPrimary:'#FFFFFF', primaryContainer:'#AFF4A6', onPrimaryContainer:'#002204', inversePrimary:'#8FD88A',
+      secondaryContainer:'#D6E8CF', onSecondaryContainer:'#111F0F', tertiaryContainer:'#BCEBF2', onTertiaryContainer:'#001F23', error:'#BA1A1A', onError:'#FFFFFF',
+      surface:'#F7FBF1', surfaceContainerLowest:'#FFFFFF', surfaceContainerLow:'#F1F5EB', surfaceContainer:'#EBEFE5', surfaceContainerHigh:'#E5EAE0', surfaceContainerHighest:'#E0E4DA',
+      onSurface:'#181D17', onSurfaceVariant:'#42493F', outline:'#72796E', outlineVariant:'#C2C9BD', inverseSurface:'#2D322B', inverseOnSurface:'#EEF2E8'
+    };
+    const seg = (on) => 'height: 40px; min-width: 64px; padding: 0 16px; border: 0; font-size: 14px; font-weight: 500; ' + (on ? 'background: ' + t.secondaryContainer + '; color: ' + t.onSecondaryContainer : 'background: transparent; color: ' + t.onSurface);
+    const lang = this.state.lang ?? 'en';
+    const langs = [['en','English'],['yue','粵語'],['both','EN + 粵']].map(([id, label]) => ({ label, active: id === lang, style: seg(id === lang), pick: () => this.setState({ lang: id }) }));
+    const view = this.state.view ?? '3D';
+    const views = ['3D', 'Map'].map((label) => ({ label, active: label === view, style: seg(label === view), pick: () => this.setState({ view: label }) }));
+    const all = ['Worlds', 'Editor', 'History', 'Tools', 'Guide', 'Settings', 'About'];
+    const closed = this.state.closed ?? [];
+    const tab = this.state.tab ?? 'Editor';
+    const tabs = all.filter((x) => !closed.includes(x)).map((label) => ({
+      label, active: label === tab,
+      style: 'display: flex; align-items: center; border-radius: 24px; ' + (label === tab ? 'background: ' + t.secondaryContainer + '; color: ' + t.onSecondaryContainer : 'color: ' + t.onSurfaceVariant),
+      pick: () => this.setState({ tab: label }),
+      close: () => this.setState({ closed: closed.concat([label]), tab: all.find((x) => x !== label && !closed.includes(x)) })
+    }));
+    const tool = this.state.tool ?? 'Fill';
+    const tools = ['Fill','Replace','Delete blocks','Clone','Waterlog','Biome'].map((label) => ({
+      label, active: label === tool,
+      style: 'height: 32px; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 500; ' + (label === tool ? 'border: 0; background: ' + t.secondaryContainer + '; color: ' + t.onSecondaryContainer : 'border: 1px solid ' + t.outline + '; background: transparent; color: ' + t.onSurfaceVariant),
+      pick: () => this.setState({ tool: label })
+    }));
+    const coords = [['x1','125'],['y1','71'],['z1','-58'],['x2','132'],['y2','76'],['z2','-52']].map(([n, v]) => ({ n, v }));
+
+    // Blocky terrain: one column per block, flat coloured faces, painted far to near.
+    const c = this.cam(), water = 5;
+    const sky = dark ? ['#1D3550', '#6E8FA8'] : ['#7FB6E6', '#D6E9F5'];
+    const mix = (hex, to, k) => { const a = parseInt(hex.slice(1), 16), b = parseInt(to.slice(1), 16); const ch = (s) => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k); return 'rgb(' + ch(16) + ',' + ch(8) + ',' + ch(0) + ')'; };
+    const shade = (hex, k) => mix(hex, '#000000', k);
+    const cols = [];
+    for (let z = 1; z <= 24; z++) for (let x = -12; x <= 12; x++) cols.push([x, z]);
+    cols.sort((p, q) => (q[1] - p[1]) || (Math.abs(q[0] - c.x) - Math.abs(p[0] - c.x)));
+    const faces = [];
+    const quad = (pts, fill, dist) => { const s = pts.map((p) => this.project(c, ...p)); if (s.some((p) => !p)) return; const fog = Math.min(0.7, Math.max(0, (dist - 8) / 26)); faces.push({ pts: s.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '), fill: mix(fill, sky[1], fog), edge: mix(shade(fill, 0.35), sky[1], fog) }); };
+    const top = (x, z) => Math.max(this.height(x, z), water);
+    for (const [x, z] of cols) {
+      const h = this.height(x, z), H = top(x, z), wet = h < water, dist = Math.hypot(x - c.x, z - c.z);
+      const n = Math.abs((x * 31 + z * 17 + x * z) % 7);
+      const base = wet ? '#3F68C9' : h === water ? '#DBCFA3' : h >= 10 ? '#E8EEF0' : h >= 9 ? '#7A7A7A' : ['#5D8F3A', '#567F3F', '#4A7A38', '#6F8A4A', '#5D8F3A', '#4E8A3C', '#629440'][n];
+      const side = wet ? '#2C5A86' : h >= 9 ? '#6A6F72' : '#7C6A4A';
+      const front = top(x, z - 1);
+      if (H > front) quad([[x, front, z], [x + 1, front, z], [x + 1, H, z], [x, H, z]], shade(side, 0.12), dist);
+      if (x > c.x) { const nb = top(x - 1, z); if (H > nb) quad([[x, nb, z], [x, nb, z + 1], [x, H, z + 1], [x, H, z]], shade(side, 0.3), dist); }
+      if (x + 1 < c.x) { const nb = top(x + 1, z); if (H > nb) quad([[x + 1, nb, z], [x + 1, nb, z + 1], [x + 1, H, z + 1], [x + 1, H, z]], shade(side, 0.3), dist); }
+      quad([[x, H, z], [x + 1, H, z], [x + 1, H, z + 1], [x, H, z + 1]], base, dist);
+    }
+    const tag = this.project(c, -3, 13, 9);
+
+    const pal = ['#3e6b30','#4a7a38','#567f3f','#6f8a4a','#2c5a86','#356a9a','#6a6f72','#c8bf98','#7c6a4a'];
+    const cells = Array.from({ length: 408 }, (_, i) => {
+      const x = i % 24, z = Math.floor(i / 24);
+      const d = Math.abs(x - (10 + Math.round(3 * Math.sin(z / 2.2))));
+      const k = (x * 31 + z * 17 + x * z) % 13;
+      const col = d < 2 ? pal[4 + (k % 2)] : d === 2 ? pal[7] : k === 0 ? pal[6] : k === 1 ? pal[8] : pal[k % 4];
+      return { style: 'background: ' + col + '; min-height: 36px' };
+    });
+    const is3d = view === '3D';
+    return {
+      t, langs, views, tabs, tabCount: tabs.length, openAll: () => this.setState({ closed: [] }),
+      tools, tool, coords, recent: ['oak_planks', 'glass', 'water', 'air'], cells,
+      is3d, isMap: !is3d, faces, skyTop: sky[0], skyLow: sky[1],
+      selTagX: tag ? Math.round(tag[0] / 820 * 100) + '%' : '30%', selTagY: tag ? 'calc(' + Math.round(tag[1] / 760 * 100) + '% - 36px)' : '20%',
+      barBg: dark ? 'rgba(28,33,27,.86)' : 'rgba(235,239,229,.9)',
+      statusText: is3d ? 'x 128 · y 79 · z −61 · speed 8' : 'x 128 · y 64 · z −64 · chunk 8, −4'
+    };
+  }
+}
+</script>
+</body>
+</html>
