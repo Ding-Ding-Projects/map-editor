@@ -443,7 +443,9 @@ export async function createServer(opts: ServerOptions) {
       const dim = (url.searchParams.get('dim') ?? 'overworld') as Dimension;
       if (!DIMS.includes(dim)) throw new HttpError(400, 'Unknown dimension');
       const q = url.searchParams;
-      const faces = await session.meshChunk(dim, int(q.get('cx'), 'cx', -1_875_000, 1_875_000), int(q.get('cz'), 'cz', -1_875_000, 1_875_000));
+      // A texture file that cannot be read leaves every block a plain cube; the texture route reports why.
+      const shapes = await textures.shapes().catch(() => undefined);
+      const faces = await session.meshChunk(dim, int(q.get('cx'), 'cx', -1_875_000, 1_875_000), int(q.get('cz'), 'cz', -1_875_000, 1_875_000), shapes);
       res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' });
       return res.end(Buffer.from(faces.buffer, faces.byteOffset, faces.byteLength));
     }

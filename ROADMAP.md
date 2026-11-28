@@ -169,7 +169,8 @@ Ticked means the built artifact was run and checked. Everything else says exactl
 - [ ] Stage two: select boxes by clicking in the 3D view, with Amulet's keys (Ctrl adds a box, R and F change reach).
 - [ ] Stage three: Amulet's tool row along the bottom (Select, Paste, Operation, Import, Export, Chunk) and its top controls.
 - [x] Minecraft block textures in the 3D view: read from an installed version, or downloaded from Mojang after each person accepts the Minecraft EULA, checked against Mojang's size and checksum. Tried in the unpackaged desktop app with the 26.3 client; the web app in Docker and choosing a resource pack of your own were not tried.
-- [ ] Stage four: block shapes (stairs, slabs, plants), lighting, biome colours, animated water and smoother distant textures in the 3D view, and choosing a resource pack.
+- [x] Block shapes in the 3D view from the client's model files: stairs, slabs, fences, panes, walls, doors, snow, plants, torches, turned logs and other modelled blocks, in Java Edition worlds. Seen in the unpackaged desktop app with the 26.3 client.
+- [ ] Stage four: lighting, biome colours, animated and see-through water, chests, signs and other blocks the game draws without a model, shapes in Bedrock worlds, smoother distant textures, and choosing a resource pack.
 - [ ] Stage five: orthographic projection, speed dialog and the rest of Amulet's camera controls.
 - [ ] Editor at 1440 px wide shows a sideways scrollbar under the workspace and cuts off the version line in the header.
 - [ ] The web page logs "Identifier 'intermediateBody' has already been declared" when the editor opens (present before the map change).

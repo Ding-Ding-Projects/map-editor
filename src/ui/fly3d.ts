@@ -1,7 +1,7 @@
 // The 3D fly view: a free camera over the world, drawn with WebGL 2. Controls follow Amulet Map Editor:
 // W A S D move, Space and Shift go up and down, dragging looks around, scrolling changes the speed.
 import { FACE_BYTES, unpackMesh } from '../core/mesh.js';
-import { instances, INSTANCE_BYTES, type Atlas } from './atlas.js';
+import { instances, shapedCorners, INSTANCE_BYTES, CORNER_FLOATS, type Atlas } from './atlas.js';
 
 /** Chunks drawn around the camera in every direction. */
 const RADIUS = 6;
@@ -85,6 +85,21 @@ void main() {
   if (t.a < 0.1) discard;
   result = vec4(mix(shade * t.rgb, sky, smoothstep(60.0, 110.0, depth)), 1.0);
 }`;
+// Shaped blocks send every corner ready made.
+const SHAPED_VERTEX = `#version 300 es
+layout(location=0) in vec3 position;
+layout(location=1) in vec2 place;
+layout(location=2) in vec3 color;
+uniform mat4 matrix;
+uniform vec3 offset;
+out vec2 uv;
+out vec3 shade;
+out float depth;
+void main() {
+  vec3 world = position + offset;
+  gl_Position = matrix * vec4(world, 1.0);
+  uv = place; shade = color; depth = length(world);
+}`;
 const LINE_VERTEX = `#version 300 es
 layout(location=0) in vec3 position;
 uniform mat4 matrix;
@@ -110,7 +125,7 @@ export interface FlyOptions {
   broke: (error: unknown) => void;
 }
 
-interface Mesh { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; faces: number; version: number; cx: number; cz: number; dim: string }
+interface Mesh { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; faces: number; shaped: WebGLVertexArrayObject; shapedBuffer: WebGLBuffer; corners: number; version: number; cx: number; cz: number; dim: string }
 
 /** Start the view. Returns undefined where WebGL 2 is not available. */
 export function startFly(o: FlyOptions) {
@@ -127,7 +142,7 @@ export function startFly(o: FlyOptions) {
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'program');
     return p;
   };
-  const blocks = program(VERTEX, FRAGMENT), lines = program(LINE_VERTEX, LINE_FRAGMENT);
+  const blocks = program(VERTEX, FRAGMENT), shapedBlocks = program(SHAPED_VERTEX, FRAGMENT), lines = program(LINE_VERTEX, LINE_FRAGMENT);
   const uniform = (p: WebGLProgram, n: string) => gl.getUniformLocation(p, n);
   const corners = gl.createBuffer()!;
   gl.bindBuffer(gl.ARRAY_BUFFER, corners);
@@ -157,9 +172,9 @@ export function startFly(o: FlyOptions) {
   let version = 0, running = false, done = false, dirty = true, last = 0, lastLook: { x: number; y: number } | undefined;
   const wake = () => { dirty = true; if (!running && !done) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
 
-  const drop = (key: string) => { const m = meshes.get(key); if (m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.buffer); meshes.delete(key); } };
+  const drop = (key: string) => { const m = meshes.get(key); if (m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.buffer); gl.deleteVertexArray(m.shaped); gl.deleteBuffer(m.shapedBuffer); meshes.delete(key); } };
 
-  function upload(key: string, data: Uint8Array, cx: number, cz: number, dim: string, v: number) {
+  function upload(key: string, data: Uint8Array, shapedData: Float32Array, cx: number, cz: number, dim: string, v: number) {
     drop(key);
     const vao = gl!.createVertexArray()!, buffer = gl!.createBuffer()!;
     gl!.bindVertexArray(vao);
@@ -168,8 +183,12 @@ export function startFly(o: FlyOptions) {
     for (const [at, size, from, normal] of [[1, 2, 0, false], [2, 2, 2, false], [3, 1, 4, false], [4, 3, 5, true], [5, 2, 8, false]] as const) {
       gl!.enableVertexAttribArray(at); gl!.vertexAttribPointer(at, size, gl!.UNSIGNED_BYTE, normal, INSTANCE_BYTES, from); gl!.vertexAttribDivisor(at, 1);
     }
+    const shaped = gl!.createVertexArray()!, shapedBuffer = gl!.createBuffer()!;
+    gl!.bindVertexArray(shaped);
+    gl!.bindBuffer(gl!.ARRAY_BUFFER, shapedBuffer); gl!.bufferData(gl!.ARRAY_BUFFER, shapedData, gl!.STATIC_DRAW);
+    for (const [at, size, from] of [[0, 3, 0], [1, 2, 3], [2, 3, 5]]) { gl!.enableVertexAttribArray(at); gl!.vertexAttribPointer(at, size, gl!.FLOAT, false, CORNER_FLOATS * 4, from * 4); }
     gl!.bindVertexArray(null);
-    meshes.set(key, { vao, buffer, faces: data.length / INSTANCE_BYTES, version: v, cx, cz, dim });
+    meshes.set(key, { vao, buffer, faces: data.length / INSTANCE_BYTES, shaped, shapedBuffer, corners: shapedData.length / CORNER_FLOATS, version: v, cx, cz, dim });
   }
 
   /** Ask for the missing chunks around the camera, nearest first, and forget the far ones. */
@@ -191,7 +210,7 @@ export function startFly(o: FlyOptions) {
           if (done) return;
           const mesh = unpackMesh(new Uint8Array(data));
           if (mesh.faces.length % FACE_BYTES) throw new Error('Unreadable chunk');
-          upload(key, instances(mesh, atlas!), x, z, dim, asked); wake();
+          upload(key, instances(mesh, atlas!), shapedCorners(mesh, atlas!), x, z, dim, asked); wake();
         },
         (error) => { if (!done) { const first = !failed.size; failed.add(key); if (first) o.broke(error); } },
       ).finally(() => { loading.delete(key); stream(); });
@@ -219,6 +238,15 @@ export function startFly(o: FlyOptions) {
       gl!.uniform3f(uniform(blocks, 'offset'), m.cx * 16 - camera.x, -camera.y, m.cz * 16 - camera.z);
       gl!.bindVertexArray(m.vao);
       gl!.drawArraysInstanced(gl!.TRIANGLES, 0, 6, m.faces);
+    }
+    gl!.useProgram(shapedBlocks);
+    gl!.uniformMatrix4fv(uniform(shapedBlocks, 'matrix'), false, matrix);
+    gl!.uniform3f(uniform(shapedBlocks, 'sky'), sky[0], sky[1], sky[2]);
+    for (const m of meshes.values()) {
+      if (m.dim !== dim || !m.corners) continue;
+      gl!.uniform3f(uniform(shapedBlocks, 'offset'), m.cx * 16 - camera.x, -camera.y, m.cz * 16 - camera.z);
+      gl!.bindVertexArray(m.shaped);
+      gl!.drawArrays(gl!.TRIANGLES, 0, m.corners);
     }
     // The selection box, drawn over the terrain so it can always be found.
     const s = o.selection();

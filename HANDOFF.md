@@ -195,3 +195,8 @@ branch, checkout or stash. This section says what is finished, what is not, and 
 - `src/core/textures.ts` reads block state, model and texture files from a client file; `src/server/textures.ts` finds one (downloaded, then installed versions, or `MAP_EDITOR_TEXTURES`) or downloads it; `src/ui/atlas.ts` packs one picture and picks each face.
 - Tried in the unpackaged desktop app: 26.3 client, 1282 block names, 877 textures.
 - Known gaps: full cubes only, plains colours for grass and leaves, still water, shimmer on distant surfaces.
+
+## Block shapes in the 3D view, 28 November 2026
+
+- `src/core/shapes.ts` turns block state and model files into faces (variants, multipart, turns, uvlock, tilted elements). `meshChunk` sends full cubes as before and shaped blocks as placements plus one face list per block state.
+- Known gaps: no lighting, plains biome colours, still opaque water, blocks without model elements (chests, signs, beds, banners) drawn as cubes, Bedrock worlds all cubes. Drawing speed on large detailed worlds has not been measured.

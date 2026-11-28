@@ -1,6 +1,7 @@
 // Block textures, read from a Minecraft Java client file (or resource pack) that is already on this
 // computer. Nothing of Mojang's is stored in this project.
 import yauzl from 'yauzl';
+import { shapeResolver, type ShapeOf } from './shapes.js';
 
 export interface BlockTextures {
   /** Block name without "minecraft:" to the textures of its top, sides and bottom. */
@@ -38,7 +39,7 @@ function entries(file: string, wanted: (name: string) => boolean): Promise<Map<s
 
 const bare = (id: string) => id.replace(/^minecraft:/, '');
 
-export async function readTextures(file: string): Promise<BlockTextures> {
+export async function readTextures(file: string): Promise<BlockTextures & { shapeOf: ShapeOf }> {
   const files = await entries(file, (n) => BLOCKSTATE.test(n) || MODEL.test(n) || TEXTURE.test(n));
   const json = new Map<string, any>(), pictures = new Map<string, Buffer>(), states: string[] = [];
   for (const [name, data] of files) {
@@ -75,13 +76,14 @@ export async function readTextures(file: string): Promise<BlockTextures> {
   };
   const first = (v: any): string | undefined => (Array.isArray(v) ? v[0]?.model : v?.model);
 
-  const out: BlockTextures = { blocks: {}, textures: {} };
+  // Every block picture is handed on: shaped blocks use more of them than the three of a cube.
+  const out: BlockTextures & { shapeOf: ShapeOf } = { blocks: {}, textures: {}, shapeOf: shapeResolver(json, new Set(pictures.keys())) };
+  for (const [name, data] of pictures) out.textures[name] = data.toString('base64');
   const use = (block: string, three: Array<string | undefined>) => {
     const any = three.find(Boolean);
     if (!any) return;
     const full = three.map((t) => t ?? any) as [string, string, string];
     out.blocks[block] = full;
-    for (const t of full) out.textures[t] ??= pictures.get(t)!.toString('base64');
   };
   for (const block of states) {
     const state = json.get(`state:${block}`);

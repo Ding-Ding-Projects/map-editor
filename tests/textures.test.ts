@@ -86,7 +86,7 @@ describe('block textures', () => {
   it('picks the picture of each face and colours grass, with the flat colour where there is no picture', () => {
     const at = (x: number, y: number, z: number) => (y === 70 && z === 0 && x === 0 ? 'minecraft:grass_block' : y === 70 && z === 0 && x === 5 ? 'minecraft:stone' : 'minecraft:air');
     const mesh = meshChunk({ getBlock: (x, y, z) => ({ name: at(x, y, z) }), top: (x, z) => (z === 0 && (x === 0 || x === 5) ? { y: 70 } : undefined) });
-    expect(unpackMesh(packMesh(mesh))).toEqual({ names: mesh.names, faces: mesh.faces });
+    expect(unpackMesh(packMesh(mesh))).toMatchObject({ names: mesh.names, faces: mesh.faces });
     const out = instances(mesh, { image: null as never, columns: 4, blocks: new Map([['grass_block', [1, 2, 3]]]) });
     expect(out.length).toBe(12 * INSTANCE_BYTES);
     const faces = Array.from({ length: 12 }, (_, i) => out.subarray(i * INSTANCE_BYTES, (i + 1) * INSTANCE_BYTES));

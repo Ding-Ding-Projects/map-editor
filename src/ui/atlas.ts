@@ -13,6 +13,8 @@ export interface Atlas {
   columns: number;
   /** Block name without "minecraft:" to the picture numbers of its top, sides and bottom. */
   blocks: Map<string, [number, number, number]>;
+  /** Texture name to picture number, for shaped blocks. */
+  numbers?: Map<string, number>;
 }
 export interface TextureAnswer { available: boolean; blocks?: Record<string, [string, string, string]>; textures?: Record<string, string> }
 
@@ -44,10 +46,41 @@ export async function textureAtlas(t: TextureAnswer): Promise<Atlas> {
     const found = three.map((n) => numbers.get(n));
     if (found.every((n) => n !== undefined)) blocks.set(block, found as [number, number, number]);
   }
-  return { image: canvas, columns, blocks };
+  return { image: canvas, columns, blocks, numbers };
 }
 
 const WHITE: Colour = [255, 255, 255];
+/** Numbers per corner of a shaped block: position (3), picture position (2), colour (3). */
+export const CORNER_FLOATS = 8;
+/** The colour of a face the model marks as coloured by biome. */
+function biomeColour(block: string): Colour {
+  if (block === 'redstone_wire') return [190, 20, 10];
+  if (block === 'water' || block === 'water_cauldron') return [63, 118, 228];
+  if (block === 'grass_block') return [145, 189, 89];
+  const named = tint(block, 2);
+  return named === WHITE ? [145, 189, 89] : named;
+}
+
+/** The triangles of a chunk's shaped blocks, with positions measured from the chunk's corner. */
+export function shapedCorners(mesh: Mesh, atlas: Atlas): Float32Array {
+  const placed = mesh.placed ?? new Uint8Array(0), out: number[] = [];
+  for (let from = 0; from < placed.length; from += FACE_BYTES) {
+    const [x, z, low, high, hidden, a, b] = placed.subarray(from, from + 7);
+    const id = a + b * 256, y = low + high * 256 - 64, name = mesh.names[id].replace(/^minecraft:/, '');
+    for (const q of mesh.shapes?.[id] ?? []) {
+      if (q.cull >= 0 && hidden & (1 << q.cull)) continue;
+      const n = atlas.numbers?.get(q.texture);
+      if (n === undefined) continue;
+      const colour = q.tinted ? biomeColour(name) : WHITE;
+      for (const i of [0, 1, 2, 0, 2, 3]) {
+        const u = Math.min(0.998, Math.max(0.002, q.uv[i * 2])), v = Math.min(0.998, Math.max(0.002, q.uv[i * 2 + 1]));
+        out.push(x + q.p[i * 3], y + q.p[i * 3 + 1], z + q.p[i * 3 + 2], ((n % atlas.columns) + u) / atlas.columns, (Math.floor(n / atlas.columns) + v) / atlas.columns,
+          (colour[0] / 255) * q.light, (colour[1] / 255) * q.light, (colour[2] / 255) * q.light);
+      }
+    }
+  }
+  return new Float32Array(out);
+}
 /** Minecraft stores these textures grey and colours them by biome; the plains colours are used. */
 export function tint(block: string, direction: number): Colour {
   if (block === 'water') return [63, 118, 228];
