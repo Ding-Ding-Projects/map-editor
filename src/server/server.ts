@@ -6,6 +6,7 @@ import { Extensions, PERMISSIONS, permissionKey, ReplaceNeeded } from './extensi
 import { ActivityLog, type ActivityKind } from './activity.js';
 import { Passkeys, originFor } from './passkeys.js';
 import { Authenticator } from './totp.js';
+import { Textures, EULA_URL } from './textures.js';
 import http from 'node:http';
 import { promises as fs, existsSync } from 'node:fs';
 import path from 'node:path';
@@ -40,6 +41,8 @@ export interface ServerOptions {
    * every start and puts it in its own window's session cookie, so other programs and web pages are still refused.
    */
   localOwner?: { key: string };
+  /** Minecraft version folders or client files to read block textures from. */
+  textureSources?: string[];
 }
 
 export interface BuildInfo { version: string; commit: string; builtAt: string | null; codeName?: { id: string; en: string; yue: string; jyutping: string } | null; changelog?: Array<{ sha: string; date: string; subject: string; body?: string }> }
@@ -87,6 +90,7 @@ export function lanAddresses(): string[] {
 export async function createServer(opts: ServerOptions) {
   const accounts = new Accounts(path.join(opts.dataDir, 'accounts'));
   const dimsum = new DimSum(opts.dataDir, opts.fetchImpl);
+  const textures = new Textures(opts.dataDir, opts.textureSources ?? (process.env.MAP_EDITOR_TEXTURES ? [process.env.MAP_EDITOR_TEXTURES] : []), opts.fetchImpl);
   const activity = new ActivityLog(opts.dataDir);
   const passkeys = new Passkeys(path.join(opts.dataDir, 'accounts'));
   const throttle = new Throttle();
@@ -181,6 +185,15 @@ export async function createServer(opts: ServerOptions) {
 
     if (!user) throw new HttpError(401, 'Sign in first.');
 
+    if (p === '/api/textures' && req.method === 'GET') {
+      try { return send(200, { ...await textures.get(), eula: EULA_URL }); } catch (e) { throw new HttpError(500, `The texture file could not be read: ${(e as Error).message}`); }
+    }
+    if (p === '/api/textures/download' && req.method === 'POST') {
+      // Each person answers for themselves: nothing is fetched without their own yes.
+      if ((await body(req)).acceptEula !== true) throw new HttpError(400, 'Accept the Minecraft EULA first.');
+      try { const r = await textures.download(); note('settings', user.name, `Accepted the Minecraft EULA and downloaded textures from Minecraft ${r.version}`); return send(200, r); }
+      catch (e) { throw new HttpError(502, (e as Error).message); }
+    }
     if (p === '/api/authenticator' && req.method === 'GET') return send(200, { enabled: await authenticator.enabled() });
     if (p === '/api/authenticator/begin' && req.method === 'POST') return send(200, await authenticator.begin(user.name));
     if (p === '/api/authenticator/confirm' && req.method === 'POST') {

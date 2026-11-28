@@ -32,6 +32,7 @@ if (!squirrel) app.whenReady().then(async () => {
   const key = randomBytes(32).toString('base64url');
   const { port } = await createServer({
     host: '127.0.0.1', port: 0, dataDir, worldRoots, allowAnyPath: true, localOwner: { key },
+    textureSources: [path.join(path.dirname(defaultSaves()), 'versions')],
     staticDir: path.join(__dirname, '..', 'ui'),
   });
   win = new BrowserWindow({

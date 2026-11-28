@@ -12,7 +12,7 @@ function chunkOf(blocks: Record<string, string>): MeshChunk {
     },
   };
 }
-const faces = (data: Uint8Array) => Array.from({ length: data.length / FACE_BYTES }, (_, i) => {
+const faces = ({ faces: data }: { faces: Uint8Array }) => Array.from({ length: data.length / FACE_BYTES }, (_, i) => {
   const [x, z, low, high, dir] = data.subarray(i * FACE_BYTES, i * FACE_BYTES + 5);
   return { x, y: low + high * 256 - 64, z, dir };
 });
@@ -45,7 +45,7 @@ describe('chunk faces for the fly view', () => {
 
   it('never draws the underside of the world, and gives nothing for empty chunks', () => {
     expect(faces(meshChunk(chunkOf({ '0,-64,0': 'minecraft:bedrock' }))).map((x) => x.dir)).not.toContain(3);
-    expect(meshChunk(chunkOf({}))).toHaveLength(0);
+    expect(meshChunk(chunkOf({})).faces).toHaveLength(0);
   });
 });
 

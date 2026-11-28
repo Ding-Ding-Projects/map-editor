@@ -1358,3 +1358,5 @@ details.set-more ul { margin: 4px 0 6px; padding-inline-start: 20px; display: gr
 .map.flying canvas#map { visibility: hidden; }
 .map.flying .map-toolbar, .map.flying .coords, .map.flying .mt-status, .map.flying .goto-form { display: none; }
 @media (prefers-reduced-motion: reduce) { .view-switch button { transition: none; } }
+.map #textures-get { position: absolute; right: 16px; top: 84px; z-index: 2; }
+.map #textures-get[hidden] { display: none; }

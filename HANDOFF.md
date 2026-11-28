@@ -189,3 +189,9 @@ branch, checkout or stash. This section says what is finished, what is not, and 
 - The goal, chosen by the maintainer, is the layout and behaviour of the original Amulet editor. The remaining stages are in `ROADMAP.md`. Amulet source for reference: `amulet_map_editor/programs/edit` (tools in `api/ui/tool_manager.py`, keys in `api/key_config.py`).
 - Blocks are flat colours, every block is a full cube, and 13 x 13 chunks around the camera are drawn. Speed on large worlds has not been measured.
 - The board `design/canvas/FlyView.dc.html` has not been viewed rendered or published to a design project.
+
+## Textures in the 3D view, 28 November 2026
+
+- `src/core/textures.ts` reads block state, model and texture files from a client file; `src/server/textures.ts` finds one (downloaded, then installed versions, or `MAP_EDITOR_TEXTURES`) or downloads it; `src/ui/atlas.ts` packs one picture and picks each face.
+- Tried in the unpackaged desktop app: 26.3 client, 1282 block names, 877 textures.
+- Known gaps: full cubes only, plains colours for grass and leaves, still water, shimmer on distant surfaces.

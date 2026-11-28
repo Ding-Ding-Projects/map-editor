@@ -168,7 +168,8 @@ Ticked means the built artifact was run and checked. Everything else says exactl
 - [x] Amulet-style editor, stage one: a 3D fly view is the editor's main view (W A S D, Space and Shift, drag to look, scroll for speed), with the selection box, the existing tools and a 3D / Map switch. Tried in the unpackaged desktop app on a hidden Windows desktop with keys and pointer events made in the page; real keyboard and mouse, large real worlds, Bedrock worlds and the installed package were not tried.
 - [ ] Stage two: select boxes by clicking in the 3D view, with Amulet's keys (Ctrl adds a box, R and F change reach).
 - [ ] Stage three: Amulet's tool row along the bottom (Select, Paste, Operation, Import, Export, Chunk) and its top controls.
-- [ ] Stage four: resource pack textures, block shapes and lighting in the 3D view.
+- [x] Minecraft block textures in the 3D view: read from an installed version, or downloaded from Mojang after each person accepts the Minecraft EULA, checked against Mojang's size and checksum. Tried in the unpackaged desktop app with the 26.3 client; the web app in Docker and choosing a resource pack of your own were not tried.
+- [ ] Stage four: block shapes (stairs, slabs, plants), lighting, biome colours, animated water and smoother distant textures in the 3D view, and choosing a resource pack.
 - [ ] Stage five: orthographic projection, speed dialog and the rest of Amulet's camera controls.
 - [ ] Editor at 1440 px wide shows a sideways scrollbar under the workspace and cuts off the version line in the header.
 - [ ] The web page logs "Identifier 'intermediateBody' has already been declared" when the editor opens (present before the map change).

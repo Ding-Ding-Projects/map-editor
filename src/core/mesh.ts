@@ -1,10 +1,8 @@
 // The faces of one chunk that can be seen, for the 3D fly view. Faces buried against solid blocks are
 // left out, including across the borders with the four neighbouring chunks.
-import { blockColor } from './colors.js';
-
 export const MIN_Y = -64;
 export const MAX_Y = 319;
-/** Bytes per face: x, z, y + 64 (two bytes, low first), direction, red, green, blue. */
+/** Bytes per face: x, z, y + 64 (two bytes, low first), direction, block number (two bytes), unused. */
 export const FACE_BYTES = 8;
 /** Directions in face order: +x, -x, +y, -y, +z, -z. */
 export const DIRECTIONS: ReadonlyArray<readonly [number, number, number]> = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
@@ -15,23 +13,40 @@ export interface MeshChunk {
 }
 
 const AIR = /(^|:)(air|cave_air|void_air)$/;
-const SEE_THROUGH = /(water|glass|glass_pane|ice)$/;
+const SEE_THROUGH = /(water|glass|glass_pane|ice|leaves)$/;
+
+export interface Mesh { names: string[]; faces: Uint8Array }
+
+/** One answer on the wire: the length of the name list (4 bytes), the names as JSON, then the faces. */
+export function packMesh(m: Mesh): Uint8Array {
+  const names = new TextEncoder().encode(JSON.stringify(m.names));
+  const out = new Uint8Array(4 + names.length + m.faces.length);
+  new DataView(out.buffer).setUint32(0, names.length, true);
+  out.set(names, 4); out.set(m.faces, 4 + names.length);
+  return out;
+}
+export function unpackMesh(data: Uint8Array): Mesh {
+  if (data.length < 4) return { names: [], faces: new Uint8Array(0) };
+  const length = new DataView(data.buffer, data.byteOffset).getUint32(0, true);
+  return { names: JSON.parse(new TextDecoder().decode(data.subarray(4, 4 + length))), faces: data.subarray(4 + length) };
+}
 
 /** `around` holds the neighbours at -x, +x, -z and +z; a missing one counts as open air. */
-export function meshChunk(chunk: MeshChunk, around: ReadonlyArray<MeshChunk | undefined> = []): Uint8Array {
+export function meshChunk(chunk: MeshChunk, around: ReadonlyArray<MeshChunk | undefined> = []): Mesh {
+  const none: Mesh = { names: [], faces: new Uint8Array(0) };
   let high = MIN_Y - 1;
   for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) high = Math.max(high, chunk.top(x, z)?.y ?? MIN_Y - 1);
-  if (high < MIN_Y) return new Uint8Array(0);
+  if (high < MIN_Y) return none;
   high = Math.min(high, MAX_Y);
   const height = high - MIN_Y + 1;
 
-  // 0 is air. Every other number names a block: its colour and whether faces show through it.
-  const kinds: Array<{ name: string; color: [number, number, number]; clear: boolean }> = [{ name: '', color: [0, 0, 0], clear: true }];
+  // 0 is air. Every other number names a block, and whether faces show through it.
+  const kinds: Array<{ name: string; clear: boolean }> = [{ name: '', clear: true }];
   const ids = new Map<string, number>();
   const idOf = (name: string | undefined) => {
     if (!name || AIR.test(name)) return 0;
     let id = ids.get(name);
-    if (id === undefined) { id = kinds.length; kinds.push({ name, color: blockColor(name), clear: SEE_THROUGH.test(name) }); ids.set(name, id); }
+    if (id === undefined) { id = kinds.length; kinds.push({ name, clear: SEE_THROUGH.test(name) }); ids.set(name, id); }
     return id;
   };
   const grid = new Uint16Array(18 * 18 * height);
@@ -56,9 +71,9 @@ export function meshChunk(chunk: MeshChunk, around: ReadonlyArray<MeshChunk | un
       if (ny < MIN_Y) continue;
       const next = ny > high ? 0 : grid[at(x + dx, ny, z + dz)];
       if (next && (!kinds[next].clear || next === id)) continue;
-      const [r, g, b] = kinds[id].color, h = y - MIN_Y;
-      out.push(x, z, h & 255, h >> 8, d, r, g, b);
+      const h = y - MIN_Y;
+      out.push(x, z, h & 255, h >> 8, d, id & 255, id >> 8, 0);
     }
   }
-  return Uint8Array.from(out);
+  return { names: kinds.map((k) => k.name), faces: Uint8Array.from(out) };
 }

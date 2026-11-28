@@ -5,7 +5,7 @@ import { isBedrockWorld } from './world.js';
 import { World, type Dimension } from './world.js';
 import { WorldHistory, type HistoryAction } from './history.js';
 import { blockColor, shade } from './colors.js';
-import { meshChunk } from './mesh.js';
+import { meshChunk, packMesh } from './mesh.js';
 import { parseBlock } from './chunk.js';
 import * as ops from './ops.js';
 import { captureStructure, encodeStructure, placeStructure, type Structure } from './structure.js';
@@ -123,10 +123,10 @@ export class EditSession {
   /** The visible faces of one chunk for the fly view; empty where there is no chunk. */
   async meshChunk(dim: Dimension, cx: number, cz: number): Promise<Uint8Array> {
     const chunk = await this.world.chunk(dim, cx, cz);
-    if (!chunk) return new Uint8Array(0);
+    if (!chunk) return packMesh({ names: [], faces: new Uint8Array(0) });
     const around = [];
     for (const [x, z] of [[cx - 1, cz], [cx + 1, cz], [cx, cz - 1], [cx, cz + 1]]) around.push(await this.world.chunk(dim, x, z));
-    return meshChunk(chunk, around);
+    return packMesh(meshChunk(chunk, around));
   }
 
   /**

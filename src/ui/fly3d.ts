@@ -1,6 +1,7 @@
 // The 3D fly view: a free camera over the world, drawn with WebGL 2. Controls follow Amulet Map Editor:
 // W A S D move, Space and Shift go up and down, dragging looks around, scrolling changes the speed.
-import { FACE_BYTES } from '../core/mesh.js';
+import { FACE_BYTES, unpackMesh } from '../core/mesh.js';
+import { instances, INSTANCE_BYTES, type Atlas } from './atlas.js';
 
 /** Chunks drawn around the camera in every direction. */
 const RADIUS = 6;
@@ -49,6 +50,9 @@ layout(location=1) in vec2 cell;
 layout(location=2) in vec2 height;
 layout(location=3) in float dir;
 layout(location=4) in vec3 color;
+layout(location=5) in vec2 tile;
+uniform float columns;
+out vec2 uv;
 uniform mat4 matrix;
 uniform vec3 offset;
 out vec3 shade;
@@ -61,6 +65,10 @@ void main() {
   float light = d == 2 ? 1.0 : d == 3 ? 0.5 : d < 2 ? 0.66 : 0.82;
   vec3 world = vec3(cell.x, height.x + height.y * 256.0 - 64.0, cell.y) + p + offset;
   gl_Position = matrix * vec4(world, 1.0);
+  // Sides are drawn upright; the small inset keeps neighbouring pictures from bleeding in.
+  vec2 local = d < 2 ? vec2(p.z, 1.0 - p.y) : d < 4 ? p.xz : vec2(p.x, 1.0 - p.y);
+  float n = tile.x + tile.y * 256.0;
+  uv = (vec2(mod(n, columns), floor(n / columns)) + clamp(local, 0.002, 0.998)) / columns;
   shade = color * light;
   depth = length(world);
 }`;
@@ -69,8 +77,14 @@ precision mediump float;
 in vec3 shade;
 in float depth;
 uniform vec3 sky;
+uniform sampler2D pictures;
+in vec2 uv;
 out vec4 result;
-void main() { result = vec4(mix(shade, sky, smoothstep(60.0, 110.0, depth)), 1.0); }`;
+void main() {
+  vec4 t = texture(pictures, uv);
+  if (t.a < 0.1) discard;
+  result = vec4(mix(shade * t.rgb, sky, smoothstep(60.0, 110.0, depth)), 1.0);
+}`;
 const LINE_VERTEX = `#version 300 es
 layout(location=0) in vec3 position;
 uniform mat4 matrix;
@@ -91,6 +105,8 @@ export interface FlyOptions {
   selection: () => Box;
   colours: () => { sky: [number, number, number]; line: [number, number, number] };
   moved: (c: Camera) => void;
+  /** Block pictures; without them every block is drawn in its flat colour. */
+  atlas: () => Atlas;
   broke: (error: unknown) => void;
 }
 
@@ -123,6 +139,19 @@ export function startFly(o: FlyOptions) {
 
   let camera = { ...o.camera };
   const meshes = new Map<string, Mesh>();
+  const picture = gl.createTexture()!;
+  let atlas: Atlas | undefined;
+  /** Put a new set of pictures on the graphics card. */
+  const takeAtlas = () => {
+    const next = o.atlas();
+    if (next === atlas) return;
+    atlas = next;
+    gl.bindTexture(gl.TEXTURE_2D, picture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, next.image);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  };
+  takeAtlas();
   const loading = new Set<string>(), failed = new Set<string>();
   const keys = new Set<string>();
   let version = 0, running = false, done = false, dirty = true, last = 0, lastLook: { x: number; y: number } | undefined;
@@ -136,11 +165,11 @@ export function startFly(o: FlyOptions) {
     gl!.bindVertexArray(vao);
     gl!.bindBuffer(gl!.ARRAY_BUFFER, corners); gl!.enableVertexAttribArray(0); gl!.vertexAttribPointer(0, 2, gl!.FLOAT, false, 0, 0);
     gl!.bindBuffer(gl!.ARRAY_BUFFER, buffer); gl!.bufferData(gl!.ARRAY_BUFFER, data, gl!.STATIC_DRAW);
-    for (const [at, size, from, normal] of [[1, 2, 0, false], [2, 2, 2, false], [3, 1, 4, false], [4, 3, 5, true]] as const) {
-      gl!.enableVertexAttribArray(at); gl!.vertexAttribPointer(at, size, gl!.UNSIGNED_BYTE, normal, FACE_BYTES, from); gl!.vertexAttribDivisor(at, 1);
+    for (const [at, size, from, normal] of [[1, 2, 0, false], [2, 2, 2, false], [3, 1, 4, false], [4, 3, 5, true], [5, 2, 8, false]] as const) {
+      gl!.enableVertexAttribArray(at); gl!.vertexAttribPointer(at, size, gl!.UNSIGNED_BYTE, normal, INSTANCE_BYTES, from); gl!.vertexAttribDivisor(at, 1);
     }
     gl!.bindVertexArray(null);
-    meshes.set(key, { vao, buffer, faces: data.length / FACE_BYTES, version: v, cx, cz, dim });
+    meshes.set(key, { vao, buffer, faces: data.length / INSTANCE_BYTES, version: v, cx, cz, dim });
   }
 
   /** Ask for the missing chunks around the camera, nearest first, and forget the far ones. */
@@ -158,7 +187,12 @@ export function startFly(o: FlyOptions) {
       const asked = version;
       loading.add(key);
       o.load(dim, x, z).then(
-        (data) => { if (!done) { upload(key, new Uint8Array(data), x, z, dim, asked); wake(); } },
+        (data) => {
+          if (done) return;
+          const mesh = unpackMesh(new Uint8Array(data));
+          if (mesh.faces.length % FACE_BYTES) throw new Error('Unreadable chunk');
+          upload(key, instances(mesh, atlas!), x, z, dim, asked); wake();
+        },
         (error) => { if (!done) { const first = !failed.size; failed.add(key); if (first) o.broke(error); } },
       ).finally(() => { loading.delete(key); stream(); });
     }
@@ -178,6 +212,8 @@ export function startFly(o: FlyOptions) {
     gl!.useProgram(blocks);
     gl!.uniformMatrix4fv(uniform(blocks, 'matrix'), false, matrix);
     gl!.uniform3f(uniform(blocks, 'sky'), sky[0], sky[1], sky[2]);
+    gl!.uniform1f(uniform(blocks, 'columns'), atlas!.columns);
+    gl!.activeTexture(gl!.TEXTURE0); gl!.bindTexture(gl!.TEXTURE_2D, picture);
     for (const m of meshes.values()) {
       if (m.dim !== dim || !m.faces) continue;
       gl!.uniform3f(uniform(blocks, 'offset'), m.cx * 16 - camera.x, -camera.y, m.cz * 16 - camera.z);
@@ -236,7 +272,7 @@ export function startFly(o: FlyOptions) {
 
   return {
     /** The world changed: every chunk is loaded again, and stays on screen until its replacement arrives. */
-    reload() { version++; failed.clear(); stream(); wake(); },
+    reload() { takeAtlas(); version++; failed.clear(); stream(); wake(); },
     /** Draw again, for a new selection, theme or dimension. */
     redraw() { stream(); wake(); },
     camera: () => camera,

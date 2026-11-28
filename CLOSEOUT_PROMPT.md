@@ -15,7 +15,8 @@ State on 2026-11-28:
   Linux for the record. Check the newest Build and release run before relying on a release.
 
 Next, in this order:
-1. The goal is the original Amulet editor. Stage one (3D fly view, src/ui/fly3d.ts and src/core/mesh.ts) is built.
+1. The goal is the original Amulet editor. Stage one (3D fly view, src/ui/fly3d.ts and src/core/mesh.ts) and
+   Minecraft textures (src/core/textures.ts, src/ui/atlas.ts) are built.
    Do stage two, box selection by clicking in 3D, then the later stages listed in ROADMAP.md. Put each screen
    on the design canvas (design/canvas), written by an Opus agent, before building it. The Amulet source may
    sit next to this repository.

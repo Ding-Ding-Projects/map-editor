@@ -1,0 +1,78 @@
+// One picture holding every block texture, and the per-face data that points into it.
+import { FACE_BYTES, type Mesh } from '../core/mesh.js';
+import { blockColor } from '../core/colors.js';
+
+/** Bytes per drawn face: x, z, y (two), direction, tint red, green, blue, picture number (two). */
+export const INSTANCE_BYTES = 10;
+const SIZE = 16;
+
+type Colour = [number, number, number];
+export interface Atlas {
+  image: ImageData | HTMLCanvasElement;
+  /** Pictures along one side. Picture 0 is plain white, for blocks drawn in a flat colour. */
+  columns: number;
+  /** Block name without "minecraft:" to the picture numbers of its top, sides and bottom. */
+  blocks: Map<string, [number, number, number]>;
+}
+export interface TextureAnswer { available: boolean; blocks?: Record<string, [string, string, string]>; textures?: Record<string, string> }
+
+export function flatAtlas(): Atlas {
+  return { image: new ImageData(new Uint8ClampedArray(SIZE * SIZE * 4).fill(255), SIZE, SIZE), columns: 1, blocks: new Map() };
+}
+
+export async function textureAtlas(t: TextureAnswer): Promise<Atlas> {
+  const names = Object.keys(t.textures ?? {});
+  let columns = 1;
+  while (columns * columns < names.length + 1) columns *= 2;
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = columns * SIZE;
+  const c = canvas.getContext('2d')!;
+  c.imageSmoothingEnabled = false;
+  c.fillStyle = '#fff'; c.fillRect(0, 0, SIZE, SIZE);
+  const numbers = new Map<string, number>();
+  await Promise.all(names.map(async (name, i) => {
+    const bytes = Uint8Array.from(atob(t.textures![name]), (ch) => ch.charCodeAt(0));
+    const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' })).catch(() => undefined);
+    if (!bmp) return;
+    const n = i + 1;
+    // Animated textures stack their frames downwards; the first frame is drawn.
+    c.drawImage(bmp, 0, 0, bmp.width, Math.min(bmp.width, bmp.height), (n % columns) * SIZE, Math.floor(n / columns) * SIZE, SIZE, SIZE);
+    numbers.set(name, n);
+    bmp.close();
+  }));
+  const blocks = new Map<string, [number, number, number]>();
+  for (const [block, three] of Object.entries(t.blocks ?? {})) {
+    const found = three.map((n) => numbers.get(n));
+    if (found.every((n) => n !== undefined)) blocks.set(block, found as [number, number, number]);
+  }
+  return { image: canvas, columns, blocks };
+}
+
+const WHITE: Colour = [255, 255, 255];
+/** Minecraft stores these textures grey and colours them by biome; the plains colours are used. */
+export function tint(block: string, direction: number): Colour {
+  if (block === 'water') return [63, 118, 228];
+  if (block === 'grass_block') return direction === 2 ? [145, 189, 89] : WHITE;
+  if (/^(short_grass|grass|tall_grass|fern|large_fern|sugar_cane)$/.test(block)) return [145, 189, 89];
+  if (block === 'spruce_leaves') return [97, 153, 97];
+  if (block === 'birch_leaves') return [128, 167, 85];
+  if (/^(oak|jungle|acacia|dark_oak|mangrove)_leaves$|^vine$/.test(block)) return [119, 171, 47];
+  return WHITE;
+}
+
+/** A chunk's faces as the graphics card reads them, with each face's picture or flat colour chosen. */
+export function instances(mesh: Mesh, atlas: Atlas): Uint8Array {
+  const kinds = mesh.names.map((full) => {
+    const name = full.replace(/^minecraft:/, '');
+    return { name, pictures: atlas.blocks.get(name), flat: blockColor(full) as Colour };
+  });
+  const count = mesh.faces.length / FACE_BYTES, out = new Uint8Array(count * INSTANCE_BYTES);
+  for (let i = 0; i < count; i++) {
+    const from = i * FACE_BYTES, to = i * INSTANCE_BYTES, d = mesh.faces[from + 4];
+    const kind = kinds[mesh.faces[from + 5] + mesh.faces[from + 6] * 256];
+    const picture = kind.pictures ? kind.pictures[d === 2 ? 0 : d === 3 ? 2 : 1] : 0;
+    const [r, g, b] = kind.pictures ? tint(kind.name, d) : kind.flat;
+    out.set(mesh.faces.subarray(from, from + 5), to);
+    out.set([r, g, b, picture & 255, picture >> 8], to + 5);
+  }
+  return out;
+}

@@ -44,6 +44,7 @@ import { RAINBOW } from './color.js';
 import { blockColor } from '../core/colors.js';
 import { MapTiles, visibleTiles, tileRect, TILE_CHUNKS, TILE_BLOCKS } from './maptiles.js';
 import { startFly, type Camera } from './fly3d.js';
+import { flatAtlas, textureAtlas, type Atlas, type TextureAnswer } from './atlas.js';
 import { argbFromHex, themeFromSourceColor, applyTheme as applyM3Theme } from '@material/material-color-utilities';
 import { notesPanel as notesPanelImpl } from './notes.js';
 import { contextMenu, initMenus, type MenuItem } from './menu.js';
@@ -947,6 +948,8 @@ let disposeMap: (() => void) | undefined;
 let disposeFly: (() => void) | undefined;
 /** Where the fly view was looking, kept while a world is open. */
 let flyCamera: Camera | undefined;
+/** The block pictures of the fly view: flat colours until Minecraft's textures are loaded. */
+let flyAtlas: Atlas | undefined;
 
 async function undoLast() {
   if (!world) return;
@@ -980,6 +983,7 @@ async function editorView(view: HTMLElement): Promise<void> {
         <span class="spacer"></span><div class="view-switch" role="group" aria-label="${esc(tx('viewSwitch'))}">${(['fly', 'map'] as const).map((v) => `<button type="button" data-view="${v}" aria-pressed="false">${esc(tx(v === 'fly' ? 'viewFly' : 'viewMap'))}</button>`).join('')}</div><md-filled-tonal-button id="undo" title="${esc(shownKey(UNDO_KEY))}" aria-keyshortcuts="${esc(ariaKey(UNDO_KEY))}">${esc(tx('undo'))}</md-filled-tonal-button></div>
       <canvas id="map" role="img" tabindex="0" aria-label="Top-down map"></canvas>
       <canvas id="fly" role="application" tabindex="0" aria-label="${esc(tx('flyView'))}. ${esc(tx('flyHint'))}" hidden></canvas>
+      <md-filled-tonal-button id="textures-get" hidden>${esc(tx('texturesGet'))}</md-filled-tonal-button>
       <div class="fly-info" hidden><output id="fly-status"></output><span>${esc(tx('flyHint'))}</span></div>
       <div class="coords md-typescale-body-small" id="coords">x 0 · z 0</div>
       <div class="map-toolbar" role="toolbar" aria-label="${esc(tx('mapTools'))}">
@@ -1254,13 +1258,29 @@ async function editorView(view: HTMLElement): Promise<void> {
     const colour = (name: string): [number, number, number] => { const n = parseInt(getComputedStyle(document.documentElement).getPropertyValue(`--md-sys-color-${name}`).trim().slice(1), 16) || 0; return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
     const show = (c: Camera) => { flyCamera = c; output.value = tx('flyStatus', { x: Math.floor(c.x), y: Math.floor(c.y), z: Math.floor(c.z), speed: Math.round(c.speed) }); };
     let fly: ReturnType<typeof startFly>;
+    const get = mapEl.querySelector<HTMLElement & { disabled: boolean }>('#textures-get')!;
+    /** Use the textures the server can read; offer the download where it has none. */
+    const loadTextures = async () => {
+      try {
+        const t = await api<TextureAnswer & { eula: string }>('/api/textures');
+        if (t.available) { flyAtlas = await textureAtlas(t); fly?.reload(); }
+        get.hidden = t.available || mapEl.classList.contains('flying') === false;
+        get.dataset.eula = t.eula; get.dataset.need = String(!t.available);
+      } catch (err) { notify((err as Error).message, true); }
+    };
+    get.addEventListener('click', async () => {
+      if (!await askConfirm(tx('texturesAsk', { url: get.dataset.eula ?? '' }), tx('texturesAccept'), false, tx('texturesGet'))) return;
+      get.disabled = true; notify(tx('texturesWorking'));
+      try { const r = await api<{ version: string }>('/api/textures/download', { method: 'POST', body: { acceptEula: true } }); notify(tx('texturesDone', { version: r.version })); await loadTextures(); }
+      catch (err) { notify((err as Error).message, true); } finally { get.disabled = false; }
+    });
     const setView = (mode: 'fly' | 'map') => {
       if (mode === 'fly' && !fly) {
         const spawn = world?.spawn ?? { x: 0, y: 70, z: 0 };
         const start = flyCamera ?? { x: spawn.x + 0.5, y: spawn.y + 24, z: spawn.z - 40, yaw: 0, pitch: -0.5, speed: 20 };
         try {
           fly = startFly({
-            canvas: flyCanvas, camera: start, dimension: () => dim, selection: () => sel, moved: show,
+            canvas: flyCanvas, camera: start, atlas: () => (flyAtlas ??= flatAtlas()), dimension: () => dim, selection: () => sel, moved: show,
             colours: () => ({ sky: colour('surface-container-lowest'), line: colour('primary') }),
             load: (d, cx, cz) => api<ArrayBuffer>(`/api/mesh?dim=${d}&cx=${cx}&cz=${cz}`),
             broke: (err) => notify((err as Error).message, true),
@@ -1270,6 +1290,7 @@ async function editorView(view: HTMLElement): Promise<void> {
       }
       mapEl.classList.toggle('flying', mode === 'fly');
       flyCanvas.hidden = info.hidden = mode !== 'fly';
+      get.hidden = mode !== 'fly' || get.dataset.need !== 'true';
       mapEl.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === mode)));
       if (mode === 'fly') fly!.redraw(); else drawMap();
     };
@@ -1280,6 +1301,7 @@ async function editorView(view: HTMLElement): Promise<void> {
     mapEl.querySelectorAll<HTMLElement>('[data-dim]').forEach((c) => c.addEventListener('click', reselect));
     disposeFly = () => { document.removeEventListener('world-changed', changed); document.removeEventListener('history-changed', changed); window.removeEventListener('focus', changed); fly?.dispose(); fly = undefined; };
     setView(prefs.editorView);
+    void loadTextures();
   }
   // Until the person moves the map themselves, it stays fitted to the world as the panel settles into its size.
   new ResizeObserver(async () => { drawSel(); if ((fitPending || !mapView?.moved) && canvas.clientWidth > 0) { fitPending = false; await fitToWorld(); keepView(false); } drawMap(); }).observe(canvas);
