@@ -17,7 +17,8 @@ export interface BlockTextures {
 
 const BLOCKSTATE = /^assets\/minecraft\/blockstates\/([a-z0-9_]+)\.json$/;
 const MODEL = /^assets\/minecraft\/models\/(block\/[a-z0-9_/]+)\.json$/;
-const TEXTURE = /^assets\/minecraft\/textures\/(block\/[a-z0-9_/]+)\.png$/;
+// Block pictures, and just the entity pictures of the blocks the game draws without a model.
+const TEXTURE = /^assets\/minecraft\/textures\/(block\/[a-z0-9_/]+|entity\/(?:chest\/[a-z_]+|shulker\/shulker[a-z_]*|banner\/banner_base|skeleton\/(?:wither_)?skeleton|zombie\/zombie|creeper\/creeper|player\/wide\/steve|bell\/bell_body|conduit\/base|decorated_pot\/decorated_pot_(?:base|side)))\.png$/;
 const MAX_ENTRY = 2 * 1024 * 1024;
 
 function entries(file: string, wanted: (name: string) => boolean): Promise<Map<string, Buffer>> {

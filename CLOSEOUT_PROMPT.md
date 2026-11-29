@@ -16,7 +16,7 @@ State on 2026-11-28:
 
 Next, in this order:
 1. The goal is the original Amulet editor. Built so far: 3D fly view, textures, block shapes, light, click
-   selection, the tool row, chunk deletion and projections. ROADMAP.md lists what is left, mainly several
+   selection, the tool row, chunk deletion, projections and real chest, banner and head models. ROADMAP.md lists what is left, mainly several
    boxes at once, paste preview and rotation, schematic imports, redo, and truer lighting and models. Put new
    screens on the design canvas (design/canvas), written by an Opus agent. The Amulet source may sit next to
    this repository.

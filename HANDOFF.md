@@ -210,3 +210,8 @@ branch, checkout or stash. This section says what is finished, what is not, and 
 
 - Brightness is one byte per face (`src/core/mesh.ts`), biome colours are in `src/ui/biomes.ts`, water is drawn in a second see-through pass, and the pack is kept as `resourcepack.zip` in the data folder.
 - A chunk edited here loses its saved light until the game recalculates it, so it is shown with sky and shade only.
+
+## Real block models, 29 November 2026
+
+- `src/core/entity-models.ts` describes the blocks the game draws itself as boxes on their entity pictures; `src/ui/atlas.ts` gives those larger pictures a square of places so their detail is kept. The older stand-ins remain for clients without the pictures.
+- Box layouts were checked by eye in the desktop app from one side only. Shulker boxes facing sideways, wall heads and wall banners other than north were checked by tests only.

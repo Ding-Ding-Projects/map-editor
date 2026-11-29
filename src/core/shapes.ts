@@ -1,5 +1,6 @@
 // The shape of a block, worked out from the block state and model files of a Minecraft client: stairs,
 // slabs, fences, plants and every other block that is not a plain cube.
+import { entityModel, unfolded, type EntityModel } from './entity-models.js';
 
 export interface Quad {
   /** Four corners (x, y, z) in blocks, in the order of the picture's top left, bottom left, bottom right, top right. */
@@ -13,6 +14,8 @@ export interface Quad {
   light: number;
   /** Direction number (+x, -x, +y, -y, +z, -z) whose solid neighbour hides this face, or -1. */
   cull: number;
+  /** A fixed colour over the picture, such as the dye of a banner. */
+  color?: [number, number, number];
 }
 /** A full cube is drawn the quick way; anything else as its own faces. */
 export type Shape = { cube: true } | { cube: false; quads: Quad[] };
@@ -85,9 +88,28 @@ function holds(when: Json, props: Record<string, string>): boolean {
 const fits = (key: string, props: Record<string, string>) => key === '' || key.split(',').every((pair) => { const [k, v] = pair.split('='); return props[k] === v; });
 const one = (v: Json) => (Array.isArray(v) ? v[0] : v);
 
+/** The faces of a block drawn from entity pictures, or undefined when the pictures are not there. */
+function entityQuads(m: EntityModel, pictures: ReadonlySet<string>): Quad[] | undefined {
+  if (!m.parts.every((p) => pictures.has(p.texture))) return undefined;
+  const quads: Quad[] = [];
+  for (const part of m.parts) {
+    const to = part.from.map((v, i) => v + part.size[i]);
+    const map = unfolded(part.at, part.unfold ?? (part.size.map(Math.round) as Vec), part.topFirst);
+    for (const side of FACES) {
+      let [u1, v1, u2, v2] = part.face ?? map[side];
+      if (part.flipped && side !== 'up' && side !== 'down') [v1, v2] = [v2, v1];
+      // A spin turns clockwise seen from above, the way the game counts a block's rotation.
+      const points = corners(side, part.from, to).map((c) => turned(tilt(c, m.spin ? { axis: 'y', angle: -m.spin, origin: [8, 8, 8] } : undefined), m.x ?? 0, m.y ?? 0));
+      const uv = [[u1, v1], [u1, v2], [u2, v2], [u2, v1]].flatMap(([u, v]) => [u / part.sheet[0], v / part.sheet[1]]);
+      quads.push({ p: points.flatMap((p) => p.map((v) => v / 16)), uv, texture: part.texture, tinted: false, light: LIGHT[FACES.indexOf(turnedFace(side, m.x ?? 0, m.y ?? 0))], cull: -1, color: part.color });
+    }
+  }
+  return quads;
+}
+
 /**
- * Chests, signs, beds and banners are drawn by the game itself and have no model, so they get a plain
- * stand-in of about the right size, wearing the planks or wool they go with.
+ * Where the entity pictures are missing (an older client, or signs and beds that have no model there),
+ * these blocks get a plain stand-in of about the right size, wearing the planks or wool they go with.
  */
 function standIn(name: string, props: Record<string, string>): Json | undefined {
   const slab = (from: number[], to: number[], texture: string, y = 0) => ({ y, model: { textures: { t: texture }, elements: [{ from, to, faces: Object.fromEntries(FACES.map((f) => [f, { texture: '#t' }])) }] } });
@@ -133,6 +155,9 @@ export function shapeResolver(json: ReadonlyMap<string, Json>, pictures: Readonl
   const work = (name: string, props: Record<string, string>): Shape | undefined => {
     const state = json.get(`state:${bare(name)}`);
     if (!state) return undefined;
+    const entity = entityModel(bare(name), props);
+    const drawn = entity && entityQuads(entity, pictures);
+    if (drawn && !entity!.addToModel) return { cube: false, quads: drawn };
     let applied: Json[] = [];
     if (state.variants) {
       const found = Object.entries(state.variants).find(([k]) => fits(k, props));
@@ -170,6 +195,7 @@ export function shapeResolver(json: ReadonlyMap<string, Json>, pictures: Readonl
         }
       }
     }
+    if (drawn) quads.push(...drawn);
     return quads.length ? { cube: false, quads } : undefined;
   };
 
