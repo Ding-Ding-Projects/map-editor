@@ -249,7 +249,8 @@ export class World {
 
   /** Write every changed chunk (and entity chunk) back to its region file. Returns the changed file paths. */
   async save(): Promise<string[]> {
-    const entityFiles = new Set<string>();
+    const entityFiles = new Set<string>(this.clearedEntities);
+    this.clearedEntities.clear();
     for (const key of this.dirtyEntities) {
       const [dim, cxs, czs] = key.split(':') as [Dimension, string, string];
       const cx = Number(cxs), cz = Number(czs), rx = Math.floor(cx / 32), rz = Math.floor(cz / 32);
@@ -275,6 +276,8 @@ export class World {
       r.write(cx, cz, c.toNbt());
       touched.set(`${dim}:${rx}:${rz}`, { dim, rx, rz });
     }
+    for (const key of this.cleared) { const [dim, rx, rz] = key.split(':') as [Dimension, string, string]; touched.set(key, { dim, rx: Number(rx), rz: Number(rz) }); }
+    this.cleared.clear();
     const written: string[] = [];
     for (const { dim, rx, rz } of touched.values()) {
       const r = this.regions.get(`${dim}:${rx}:${rz}`)!;
@@ -290,8 +293,32 @@ export class World {
     return written;
   }
 
+  private cleared = new Set<string>();
+  private clearedEntities = new Set<string>();
+
+  /** Remove a chunk and its entities from disk at the next save, so the game generates it again. */
+  async deleteChunk(dim: Dimension, cx: number, cz: number): Promise<boolean> {
+    const rx = Math.floor(cx / 32), rz = Math.floor(cz / 32), region = `${dim}:${rx}:${rz}`;
+    const r = await this.region(dim, rx, rz);
+    if (!r || !r.read(cx, cz)) return false;
+    r.delete(cx, cz);
+    this.cleared.add(region);
+    this.chunks.delete(`${dim}:${cx}:${cz}`);
+    this.dirtyChunks.delete(`${dim}:${cx}:${cz}`);
+    const file = this.entityRegionPath(dim, rx, rz);
+    let e = this.entityRegions.get(region);
+    if (!e && existsSync(file)) { e = RegionFile.parse(new Uint8Array(await fs.readFile(file))); this.entityRegions.set(region, e); }
+    if (e) { e.delete(cx, cz); this.clearedEntities.add(region); this.entityChunks.delete(`${dim}:${cx}:${cz}`); this.dirtyEntities.delete(`${dim}:${cx}:${cz}`); }
+    return true;
+  }
+
   /** Drop cached data so the next read comes from disk (after a history restore). */
   reload() {
+    this.cleared.clear();
+    this.clearedEntities.clear();
+    this.entityRegions.clear();
+    this.entityChunks.clear();
+    this.dirtyEntities.clear();
     this.regions.clear();
     this.chunks.clear();
     this.dirtyChunks.clear();

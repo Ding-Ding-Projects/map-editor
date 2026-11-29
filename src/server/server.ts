@@ -439,6 +439,20 @@ export async function createServer(opts: ServerOptions) {
       res.writeHead(200, { 'content-type': 'application/octet-stream', 'x-width': String(r.width), 'x-height': String(r.height), 'cache-control': 'no-store' });
       return res.end(Buffer.from(r.px.buffer, r.px.byteOffset, r.px.byteLength));
     }
+    if (p === '/api/raycast' && req.method === 'GET') {
+      const q = url.searchParams;
+      const dim = (q.get('dim') ?? 'overworld') as Dimension;
+      if (!DIMS.includes(dim)) throw new HttpError(400, 'Unknown dimension');
+      const n = (k: string) => { const v = Number(q.get(k)); if (q.get(k) === null || !Number.isFinite(v) || Math.abs(v) > 30_000_000) throw new HttpError(400, `${k} must be a number`); return v; };
+      const hit = await session.raycast(dim, [n('x'), n('y'), n('z')], [n('dx'), n('dy'), n('dz')], Math.min(512, Math.max(1, n('reach'))));
+      return send(200, { hit: hit ?? null });
+    }
+    if (p === '/api/chunks/delete' && req.method === 'POST') {
+      const r = (await body(req)) as { dimension: Dimension; box: Box };
+      if (!DIMS.includes(r.dimension)) throw new HttpError(400, 'Unknown dimension');
+      for (const k of ['x1', 'y1', 'z1', 'x2', 'y2', 'z2'] as const) if (!Number.isInteger(r.box?.[k])) throw new HttpError(400, `box.${k} must be a whole number`);
+      try { return send(200, await session.deleteChunks(r.dimension, r.box)); } catch (e) { throw new HttpError(400, (e as Error).message); }
+    }
     if (p === '/api/mesh' && req.method === 'GET') {
       const dim = (url.searchParams.get('dim') ?? 'overworld') as Dimension;
       if (!DIMS.includes(dim)) throw new HttpError(400, 'Unknown dimension');

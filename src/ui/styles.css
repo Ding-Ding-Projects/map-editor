@@ -1360,3 +1360,17 @@ details.set-more ul { margin: 4px 0 6px; padding-inline-start: 20px; display: gr
 @media (prefers-reduced-motion: reduce) { .view-switch button { transition: none; } }
 .map #textures-get { position: absolute; right: 16px; top: 84px; z-index: 2; }
 .map #textures-get[hidden] { display: none; }
+
+/* ================= Editor: Amulet tool row along the bottom, view controls along the top ================= */
+.amulet-tools, .fly-top { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: calc(100% - 16px); z-index: 2; display: flex; gap: 4px; padding: 6px; border-radius: 28px; overflow-x: auto; scrollbar-width: thin; }
+.amulet-tools { bottom: 12px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+.fly-top { top: 80px; background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); }
+.amulet-tools button, .fly-top button { all: unset; box-sizing: border-box; flex: none; height: 36px; padding: 0 14px; border-radius: 18px; font-weight: 700; font-size: 13px; cursor: pointer; transition: border-radius .22s, background-color .18s; }
+.amulet-tools button:hover, .fly-top button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.amulet-tools button[aria-pressed="true"] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-radius: 10px; }
+.amulet-tools button:focus-visible, .fly-top button:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: -3px; }
+.amulet-tools[hidden], .fly-top[hidden] { display: none; }
+.map .fly-info { bottom: 72px; }
+.map #textures-get { top: 136px; }
+.tool [data-for-tool][hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .amulet-tools button, .fly-top button { transition: none; } }

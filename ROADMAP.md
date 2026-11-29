@@ -166,12 +166,15 @@ Ticked means the built artifact was run and checked. Everything else says exactl
 - [x] Design canvas board for the new desktop top bar (`design/canvas/DesktopTopBar.dc.html`), drawn after the code. Not yet viewed rendered or published to a design project.
 - [ ] At 380 px the Worlds screen scrolls sideways because of the long worlds folder path.
 - [x] Amulet-style editor, stage one: a 3D fly view is the editor's main view (W A S D, Space and Shift, drag to look, scroll for speed), with the selection box, the existing tools and a 3D / Map switch. Tried in the unpackaged desktop app on a hidden Windows desktop with keys and pointer events made in the page; real keyboard and mouse, large real worlds, Bedrock worlds and the installed package were not tried.
-- [ ] Stage two: select boxes by clicking in the 3D view, with Amulet's keys (Ctrl adds a box, R and F change reach).
-- [ ] Stage three: Amulet's tool row along the bottom (Select, Paste, Operation, Import, Export, Chunk) and its top controls.
+- [x] Select a box by clicking two corners in the 3D view, with R and F for reach, Alt-click to name a block and Escape to give up. Tried in the unpackaged desktop app with pointer events made in the page.
+- [ ] Several boxes at once (Amulet's Ctrl-click), and dragging the faces of a box to resize it.
+- [x] Amulet's tool row (Select, Paste, Operation, Import, Export, Chunk) with Copy and Paste and Delete chunks, and top controls for projection, location, speed and closing the world.
+- [ ] Paste with a preview, rotation and mirroring; copy between worlds; importing schematic formats; chunk creation and pruning; a redo button.
 - [x] Minecraft block textures in the 3D view: read from an installed version, or downloaded from Mojang after each person accepts the Minecraft EULA, checked against Mojang's size and checksum. Tried in the unpackaged desktop app with the 26.3 client; the web app in Docker and choosing a resource pack of your own were not tried.
 - [x] Block shapes in the 3D view from the client's model files: stairs, slabs, fences, panes, walls, doors, snow, plants, torches, turned logs and other modelled blocks, in Java Edition worlds. Seen in the unpackaged desktop app with the 26.3 client.
 - [ ] Stage four: lighting, biome colours, animated and see-through water, chests, signs and other blocks the game draws without a model, shapes in Bedrock worlds, smoother distant textures, and choosing a resource pack.
-- [ ] Stage five: orthographic projection, speed dialog and the rest of Amulet's camera controls.
+- [x] Orthographic projection with scroll to zoom, and a speed dialog.
+- [ ] Choosing your own keys for the camera controls.
 - [ ] Editor at 1440 px wide shows a sideways scrollbar under the workspace and cuts off the version line in the header.
 - [ ] The web page logs "Identifier 'intermediateBody' has already been declared" when the editor opens (present before the map change).
 - [ ] Twelve tests in eight files fail on a Windows checkout (same list before the map change).

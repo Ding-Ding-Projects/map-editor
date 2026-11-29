@@ -6,6 +6,7 @@ import { World, type Dimension } from './world.js';
 import { WorldHistory, type HistoryAction } from './history.js';
 import { blockColor, shade } from './colors.js';
 import { meshChunk, packMesh } from './mesh.js';
+import { raycast } from './raycast.js';
 import type { ShapeOf } from './shapes.js';
 import { parseBlock } from './chunk.js';
 import * as ops from './ops.js';
@@ -86,6 +87,29 @@ export class EditSession {
       try { entry = await this.history.record('placed', `Placed ${name} (${s.size.join('×')}) at ${at.x}, ${at.y}, ${at.z}`); }
       catch (e) { console.error('History write failed; the edit itself was saved.', e); }
       return { ...res, history: entry };
+    });
+  }
+
+  /** The first block a line of sight meets. */
+  raycast(dim: Dimension, origin: [number, number, number], direction: [number, number, number], reach: number) {
+    return raycast(async (x, y, z) => (y < -64 || y > 319 ? undefined : (await this.world.getBlock(dim, x, y, z))?.name), origin, direction, reach);
+  }
+
+  /** Remove every chunk the box touches, so the game generates them again; recorded, so it can be undone. */
+  deleteChunks(dim: Dimension, box: ops.Box) {
+    if (this.world.info.edition === 'bedrock') throw new Error('Chunks of a Bedrock Edition world cannot be deleted here yet.');
+    const b = ops.normalize(box);
+    const [x1, x2, z1, z2] = [b.x1, b.x2, b.z1, b.z2].map((v) => Math.floor(v / 16));
+    if ((x2 - x1 + 1) * (z2 - z1 + 1) > 1024) throw new Error('Delete at most 1024 chunks at a time.');
+    return this.serial(async () => {
+      let deleted = 0;
+      for (let cx = x1; cx <= x2; cx++) for (let cz = z1; cz <= z2; cz++) if (await this.world.deleteChunk(dim, cx, cz)) deleted++;
+      if (!deleted) return { deleted };
+      await this.world.save();
+      let entry;
+      try { entry = await this.history.record('deleted', `Delete chunks (${deleted}) from ${x1}, ${z1} to ${x2}, ${z2}`); }
+      catch (e) { console.error('History write failed; the edit itself was saved.', e); }
+      return { deleted, history: entry };
     });
   }
 

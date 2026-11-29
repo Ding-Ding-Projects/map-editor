@@ -8,7 +8,12 @@ const RADIUS = 6;
 const PARALLEL = 4;
 const PITCH_LIMIT = Math.PI / 2 - 0.01;
 
-export interface Camera { x: number; y: number; z: number; yaw: number; pitch: number; speed: number }
+export interface Camera { x: number; y: number; z: number; yaw: number; pitch: number; speed: number; zoom?: number }
+export type Projection = 'perspective' | 'orthographic';
+export interface Ray { origin: [number, number, number]; direction: [number, number, number] }
+const FOV = 70;
+/** Blocks from the top to the bottom of the view in the orthographic projection. */
+export const ZOOM = 40;
 type Box = { x1: number; y1: number; z1: number; x2: number; y2: number; z2: number };
 
 /** Unit vector the camera faces. Yaw 0 looks towards +z (south), a positive pitch looks up. */
@@ -28,6 +33,35 @@ export function moved(c: Camera, keys: ReadonlySet<string>, seconds: number): Ca
 /** The camera turned by a drag of dx, dy pixels, or by arrow keys. */
 export function turned(c: Camera, dx: number, dy: number): Camera {
   return { ...c, yaw: c.yaw + dx * 0.005, pitch: Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, c.pitch - dy * 0.005)) };
+}
+
+/** The line of sight through a point of the view; px and py are measured from its top left corner. */
+export function rayThrough(c: Camera, px: number, py: number, width: number, height: number, projection: Projection): Ray {
+  const f = forward(c.yaw, c.pitch);
+  const r = [-Math.cos(c.yaw), 0, -Math.sin(c.yaw)];
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const nx = (px / width) * 2 - 1, ny = 1 - (py / height) * 2, aspect = width / height;
+  if (projection === 'orthographic') {
+    const half = (c.zoom ?? ZOOM) / 2;
+    // Start well behind the camera, as the picture shows what is there too.
+    return { origin: [0, 1, 2].map((i) => [c.x, c.y, c.z][i] + r[i] * nx * half * aspect + u[i] * ny * half - f[i] * 200) as Ray['origin'], direction: f };
+  }
+  const t = Math.tan((FOV * Math.PI) / 360);
+  return { origin: [c.x, c.y, c.z], direction: [0, 1, 2].map((i) => f[i] + r[i] * nx * t * aspect + u[i] * ny * t) as Ray['direction'] };
+}
+
+/** Column-major matrix taking world positions (relative to the camera) to the screen without perspective. */
+export function orthographic(yaw: number, pitch: number, aspect: number, zoom: number, depth = 600): Float32Array {
+  const f = forward(yaw, pitch);
+  const r = [-Math.cos(yaw), 0, -Math.sin(yaw)];
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const sy = 2 / zoom, sx = sy / aspect;
+  return new Float32Array([
+    r[0] * sx, u[0] * sy, f[0] / depth, 0,
+    r[1] * sx, u[1] * sy, f[1] / depth, 0,
+    r[2] * sx, u[2] * sy, f[2] / depth, 0,
+    0, 0, 0, 1,
+  ]);
 }
 
 /** Column-major matrix taking world positions (relative to the camera) to the screen. */
@@ -77,13 +111,14 @@ precision mediump float;
 in vec3 shade;
 in float depth;
 uniform vec3 sky;
+uniform vec2 fog;
 uniform sampler2D pictures;
 in vec2 uv;
 out vec4 result;
 void main() {
   vec4 t = texture(pictures, uv);
   if (t.a < 0.1) discard;
-  result = vec4(mix(shade * t.rgb, sky, smoothstep(60.0, 110.0, depth)), 1.0);
+  result = vec4(mix(shade * t.rgb, sky, smoothstep(fog.x, fog.y, depth)), 1.0);
 }`;
 // Shaped blocks send every corner ready made.
 const SHAPED_VERTEX = `#version 300 es
@@ -123,6 +158,17 @@ export interface FlyOptions {
   /** Block pictures; without them every block is drawn in its flat colour. */
   atlas: () => Atlas;
   broke: (error: unknown) => void;
+  projection: () => Projection;
+  /** A click that was not a drag; `inspect` is set when Alt was held. */
+  clicked: (ray: Ray, inspect: boolean) => void;
+  /** The pointer moved over the view with no button held. */
+  hovered: (ray: Ray) => void;
+  /** R reaches further (1) and F nearer (-1) when pointing at nothing. */
+  reach: (step: 1 | -1) => void;
+  /** Escape: give up a half-made selection. */
+  cancel: () => void;
+  /** The block the pointer is on. */
+  cursor: () => Box | undefined;
 }
 
 interface Mesh { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; faces: number; shaped: WebGLVertexArrayObject; shapedBuffer: WebGLBuffer; corners: number; version: number; cx: number; cz: number; dim: string }
@@ -226,11 +272,15 @@ export function startFly(o: FlyOptions) {
     gl!.clearColor(sky[0], sky[1], sky[2], 1);
     gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
     gl!.enable(gl!.DEPTH_TEST);
-    const matrix = viewProjection(camera.yaw, camera.pitch, width / height);
+    const flat = o.projection() === 'orthographic';
+    const matrix = flat ? orthographic(camera.yaw, camera.pitch, width / height, camera.zoom ?? ZOOM) : viewProjection(camera.yaw, camera.pitch, width / height, FOV);
+    // Without perspective there is no distance to fade into.
+    const fog: [number, number] = flat ? [5000, 6000] : [60, 110];
     const dim = o.dimension();
     gl!.useProgram(blocks);
     gl!.uniformMatrix4fv(uniform(blocks, 'matrix'), false, matrix);
     gl!.uniform3f(uniform(blocks, 'sky'), sky[0], sky[1], sky[2]);
+    gl!.uniform2f(uniform(blocks, 'fog'), fog[0], fog[1]);
     gl!.uniform1f(uniform(blocks, 'columns'), atlas!.columns);
     gl!.activeTexture(gl!.TEXTURE0); gl!.bindTexture(gl!.TEXTURE_2D, picture);
     for (const m of meshes.values()) {
@@ -242,25 +292,30 @@ export function startFly(o: FlyOptions) {
     gl!.useProgram(shapedBlocks);
     gl!.uniformMatrix4fv(uniform(shapedBlocks, 'matrix'), false, matrix);
     gl!.uniform3f(uniform(shapedBlocks, 'sky'), sky[0], sky[1], sky[2]);
+    gl!.uniform2f(uniform(shapedBlocks, 'fog'), fog[0], fog[1]);
     for (const m of meshes.values()) {
       if (m.dim !== dim || !m.corners) continue;
       gl!.uniform3f(uniform(shapedBlocks, 'offset'), m.cx * 16 - camera.x, -camera.y, m.cz * 16 - camera.z);
       gl!.bindVertexArray(m.shaped);
       gl!.drawArrays(gl!.TRIANGLES, 0, m.corners);
     }
-    // The selection box, drawn over the terrain so it can always be found.
-    const s = o.selection();
+    gl!.useProgram(lines);
+    gl!.uniformMatrix4fv(uniform(lines, 'matrix'), false, matrix);
+    gl!.disable(gl!.DEPTH_TEST);
+    gl!.bindVertexArray(lineVao);
+    // The boxes are drawn over the terrain so they can always be found.
+    const outline = (s: Box, colour: [number, number, number]) => {
     const lo = [Math.min(s.x1, s.x2), Math.min(s.y1, s.y2), Math.min(s.z1, s.z2)], hi = [Math.max(s.x1, s.x2) + 1, Math.max(s.y1, s.y2) + 1, Math.max(s.z1, s.z2) + 1];
     const at = (i: number) => [i & 1 ? hi[0] - lo[0] : 0, i & 2 ? hi[1] - lo[1] : 0, i & 4 ? hi[2] - lo[2] : 0];
     const edges = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7].flatMap(at);
-    gl!.useProgram(lines);
-    gl!.uniformMatrix4fv(uniform(lines, 'matrix'), false, matrix);
     gl!.uniform3f(uniform(lines, 'offset'), lo[0] - camera.x, lo[1] - camera.y, lo[2] - camera.z);
-    gl!.uniform3f(uniform(lines, 'line'), line[0], line[1], line[2]);
-    gl!.disable(gl!.DEPTH_TEST);
-    gl!.bindVertexArray(lineVao);
+    gl!.uniform3f(uniform(lines, 'line'), colour[0], colour[1], colour[2]);
     gl!.bindBuffer(gl!.ARRAY_BUFFER, lineBuffer); gl!.bufferData(gl!.ARRAY_BUFFER, new Float32Array(edges), gl!.DYNAMIC_DRAW);
     gl!.drawArrays(gl!.LINES, 0, 24);
+    };
+    outline(o.selection(), line);
+    const cursor = o.cursor();
+    if (cursor) outline(cursor, [1, 1, 1]);
     gl!.bindVertexArray(null);
   }
 
@@ -280,21 +335,34 @@ export function startFly(o: FlyOptions) {
     const look = LOOK[e.code];
     if (look) { camera = turned(camera, look[0], look[1]); o.moved(camera); wake(); }
     else if (MOVE.has(e.code)) { keys.add(e.code); wake(); }
+    else if (e.code === 'KeyR' || e.code === 'KeyF') o.reach(e.code === 'KeyR' ? 1 : -1);
+    else if (e.code === 'Escape') o.cancel();
     else return;
     // The map's one-letter tool keys must not fire while flying.
     e.preventDefault(); e.stopPropagation();
   });
   o.canvas.addEventListener('keyup', (e) => { keys.delete(e.code); });
   o.canvas.addEventListener('blur', () => { keys.clear(); lastLook = undefined; });
-  o.canvas.addEventListener('pointerdown', (e) => { o.canvas.focus(); o.canvas.setPointerCapture(e.pointerId); lastLook = { x: e.clientX, y: e.clientY }; });
+  /** Where a press began; it stays a click until the pointer travels further than a shaky hand. */
+  let press: { x: number; y: number; button: number } | undefined;
+  const rayAt = (e: PointerEvent) => { const r = o.canvas.getBoundingClientRect(); return rayThrough(camera, e.clientX - r.left, e.clientY - r.top, r.width, r.height, o.projection()); };
+  o.canvas.addEventListener('pointerdown', (e) => { o.canvas.focus(); o.canvas.setPointerCapture(e.pointerId); lastLook = { x: e.clientX, y: e.clientY }; press = { x: e.clientX, y: e.clientY, button: e.button }; });
+  o.canvas.addEventListener('pointerup', (e) => { if (press?.button === 0 && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) o.clicked(rayAt(e), e.altKey); press = undefined; });
   o.canvas.addEventListener('pointermove', (e) => {
-    if (!lastLook) return;
+    if (!lastLook) { o.hovered(rayAt(e)); return; }
+    if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return;
     camera = turned(camera, e.clientX - lastLook.x, e.clientY - lastLook.y); lastLook = { x: e.clientX, y: e.clientY };
     o.moved(camera); wake();
   });
   for (const end of ['pointerup', 'pointercancel'] as const) o.canvas.addEventListener(end, () => { lastLook = undefined; });
   o.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  o.canvas.addEventListener('wheel', (e) => { e.preventDefault(); camera = { ...camera, speed: Math.max(2, Math.min(200, camera.speed * (e.deltaY < 0 ? 1.25 : 0.8))) }; o.moved(camera); }, { passive: false });
+  o.canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const k = e.deltaY < 0 ? 1.25 : 0.8;
+    // As in Amulet: scrolling changes the speed, or the zoom where there is no perspective.
+    camera = o.projection() === 'orthographic' ? { ...camera, zoom: Math.max(8, Math.min(400, (camera.zoom ?? ZOOM) / k)) } : { ...camera, speed: Math.max(2, Math.min(200, camera.speed * k)) };
+    o.moved(camera); wake();
+  }, { passive: false });
   const resize = new ResizeObserver(() => { wake(); stream(); });
   resize.observe(o.canvas);
 
@@ -304,6 +372,8 @@ export function startFly(o: FlyOptions) {
     /** Draw again, for a new selection, theme or dimension. */
     redraw() { stream(); wake(); },
     camera: () => camera,
+    /** Put the camera somewhere else, or change its speed. */
+    place(next: Partial<Camera>) { camera = { ...camera, ...next }; o.moved(camera); stream(); wake(); },
     dispose() { done = true; resize.disconnect(); for (const key of [...meshes.keys()]) drop(key); },
   };
 }

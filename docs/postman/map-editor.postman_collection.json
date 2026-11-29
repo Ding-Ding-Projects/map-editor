@@ -1486,6 +1486,39 @@
           }
         },
         {
+          "name": "POST /api/chunks/delete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chunks/delete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chunks",
+                "delete"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Takes no fields; send an empty JSON object."
+          }
+        },
+        {
           "name": "GET /api/dimsum/random",
           "request": {
             "method": "GET",
@@ -1499,6 +1532,23 @@
                 "api",
                 "dimsum",
                 "random"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /api/raycast",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/raycast",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "raycast"
               ]
             }
           }

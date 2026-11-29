@@ -43,7 +43,8 @@ import { colorPicker, applyRainbowSpeed } from './colorpicker.js';
 import { RAINBOW } from './color.js';
 import { blockColor } from '../core/colors.js';
 import { MapTiles, visibleTiles, tileRect, TILE_CHUNKS, TILE_BLOCKS } from './maptiles.js';
-import { startFly, type Camera } from './fly3d.js';
+import { startFly, type Camera, type Projection, type Ray } from './fly3d.js';
+import { AMULET_TOOLS, mountToolPanels, type AmuletTool } from './amulet.js';
 import { flatAtlas, textureAtlas, type Atlas, type TextureAnswer } from './atlas.js';
 import { argbFromHex, themeFromSourceColor, applyTheme as applyM3Theme } from '@material/material-color-utilities';
 import { notesPanel as notesPanelImpl } from './notes.js';
@@ -60,10 +61,10 @@ import { readVocabFile, readWordsCache, VocabError, VOCAB_LIMITS, type VocabProb
 if (typescaleStyles.styleSheet) document.adoptedStyleSheets.push(typescaleStyles.styleSheet);
 
 // ---------- state ----------
-interface Prefs extends I18nState { editorView: 'fly' | 'map'; appName: string; emojiDialogs: boolean; filtersCollapsed: boolean; tones: Record<string, string>; focusMode: boolean; schoolMode: boolean; dark: boolean; reduceMotion: boolean; largeText: boolean; dimSum: boolean; takeovers: boolean; lockedSettings: string[]; layoutLocked: boolean; tabsLocked: boolean; settingsLocked: boolean; quietHours: boolean; quietFrom: string; quietTo: string; narrate: boolean; narrateRate: number; darkSchedule: boolean; darkFrom: string; darkTo: string; editLock: boolean; tourOffered: boolean; tourResume: { name: string; step: number } | null; sounds: boolean; soundVolume: number; settingsSection: string; closedTabs: string[]; tab: string; seed: string; rainbowSpeed: number; onboarded: boolean; onboardStep: number }
+interface Prefs extends I18nState { editorTool: AmuletTool; projection: Projection; editorView: 'fly' | 'map'; appName: string; emojiDialogs: boolean; filtersCollapsed: boolean; tones: Record<string, string>; focusMode: boolean; schoolMode: boolean; dark: boolean; reduceMotion: boolean; largeText: boolean; dimSum: boolean; takeovers: boolean; lockedSettings: string[]; layoutLocked: boolean; tabsLocked: boolean; settingsLocked: boolean; quietHours: boolean; quietFrom: string; quietTo: string; narrate: boolean; narrateRate: number; darkSchedule: boolean; darkFrom: string; darkTo: string; editLock: boolean; tourOffered: boolean; tourResume: { name: string; step: number } | null; sounds: boolean; soundVolume: number; settingsSection: string; closedTabs: string[]; tab: string; seed: string; rainbowSpeed: number; onboarded: boolean; onboardStep: number }
 const PREFS_KEY = 'map-editor.prefs.v1';
 const DEFAULT_SEED = '#4c8c4a';
-const defaults: Prefs = { editorView: 'fly', appName: '', emojiDialogs: false, filtersCollapsed: false, tones: {}, focusMode: false, schoolMode: false, lang: 'en', funnyEn: 5, funnyYue: 5, dark: matchMedia('(prefers-color-scheme: dark)').matches, reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, largeText: false, dimSum: true, takeovers: true, lockedSettings: [], layoutLocked: false, tabsLocked: false, settingsLocked: false, quietHours: false, quietFrom: '22:00', quietTo: '07:00', narrate: false, narrateRate: 10, darkSchedule: false, darkFrom: '19:00', darkTo: '07:00', editLock: false, tourOffered: false, tourResume: null, sounds: true, soundVolume: 40, settingsSection: 'language', closedTabs: [], tab: 'worlds', seed: DEFAULT_SEED, rainbowSpeed: 3, onboarded: false, onboardStep: 0 };
+const defaults: Prefs = { editorTool: 'operation', projection: 'perspective', editorView: 'fly', appName: '', emojiDialogs: false, filtersCollapsed: false, tones: {}, focusMode: false, schoolMode: false, lang: 'en', funnyEn: 5, funnyYue: 5, dark: matchMedia('(prefers-color-scheme: dark)').matches, reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, largeText: false, dimSum: true, takeovers: true, lockedSettings: [], layoutLocked: false, tabsLocked: false, settingsLocked: false, quietHours: false, quietFrom: '22:00', quietTo: '07:00', narrate: false, narrateRate: 10, darkSchedule: false, darkFrom: '19:00', darkTo: '07:00', editLock: false, tourOffered: false, tourResume: null, sounds: true, soundVolume: 40, settingsSection: 'language', closedTabs: [], tab: 'worlds', seed: DEFAULT_SEED, rainbowSpeed: 3, onboarded: false, onboardStep: 0 };
 /** Settings switch id → the preference it turns on and off. */
 const SWITCH_PREF: Record<string, keyof Prefs> = { dark: 'dark', ds: 'dimSum', dsched: 'darkSchedule', elock: 'editLock', emoji: 'emojiDialogs', focus: 'focusMode', llock: 'layoutLocked', lt: 'largeText', nar: 'narrate', quiet: 'quietHours', rm: 'reduceMotion', school: 'schoolMode', slock: 'settingsLocked', snd: 'sounds', tko: 'takeovers', tlock: 'tabsLocked' };
 /** Preferences whose built-in value is read from the device. */
@@ -984,6 +985,8 @@ async function editorView(view: HTMLElement): Promise<void> {
       <canvas id="map" role="img" tabindex="0" aria-label="Top-down map"></canvas>
       <canvas id="fly" role="application" tabindex="0" aria-label="${esc(tx('flyView'))}. ${esc(tx('flyHint'))}" hidden></canvas>
       <md-filled-tonal-button id="textures-get" hidden>${esc(tx('texturesGet'))}</md-filled-tonal-button>
+      <div class="fly-top" role="toolbar" aria-label="${esc(tx('flyView'))}" hidden><button type="button" id="fly-projection"></button><button type="button" id="fly-location">${esc(tx('flyLocation'))}</button><button type="button" id="fly-speed">${esc(tx('flySpeed'))}</button><button type="button" id="fly-close">${esc(tx('closeWorld'))}</button></div>
+      <div class="amulet-tools" role="toolbar" aria-label="${esc(tx('amuletTools'))}" hidden>${AMULET_TOOLS.map((t) => `<button type="button" data-tool="${t}" aria-pressed="false">${esc(tx(`edTool${t[0].toUpperCase()}${t.slice(1)}` as Key))}</button>`).join('')}</div>
       <div class="fly-info" hidden><output id="fly-status"></output><span>${esc(tx('flyHint'))}</span></div>
       <div class="coords md-typescale-body-small" id="coords">x 0 · z 0</div>
       <div class="map-toolbar" role="toolbar" aria-label="${esc(tx('mapTools'))}">
@@ -1024,7 +1027,9 @@ async function editorView(view: HTMLElement): Promise<void> {
     fields.querySelectorAll<HTMLElement>('[data-biome]').forEach((c) => c.addEventListener('click', () => { (fields.querySelector('[name=biome]') as HTMLInputElement).value = c.dataset.biome!; }));
     fields.querySelectorAll<HTMLElement>('[data-block]').forEach((c) => c.addEventListener('click', () => { (fields.querySelector(`[name=${c.dataset.for}]`) as HTMLInputElement).value = c.dataset.block!; }));
   };
-  selectTool = (o) => setOp(o as typeof op);
+  // A tool's letter brings up the Operation panel it belongs to.
+  selectTool = (o) => { showAmuletTool('operation'); setOp(o as typeof op); };
+  let showAmuletTool: (t: AmuletTool) => void = () => undefined;
   setOp('fill'); size();
   mapEl.querySelectorAll<HTMLElement>('[data-dim]').forEach((c) => c.addEventListener('click', () => { dim = c.dataset.dim!; mapView = undefined; mapEl.querySelectorAll<HTMLElement & { selected: boolean }>('[data-dim]').forEach((x) => { x.selected = x === c; }); fitToWorld().then(() => drawMap()); }));
   mapEl.querySelector('#undo')!.addEventListener('click', () => undoLast());
@@ -1250,14 +1255,88 @@ async function editorView(view: HTMLElement): Promise<void> {
   canvas.dataset.mode = mapMode;
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); scale = Math.max(0.5, Math.min(16, scale * (e.deltaY < 0 ? 1.25 : 0.8))); keepView(true); tiles.retry(); drawMap(); }, { passive: false });
   syncSel = () => toolEl.querySelectorAll<HTMLInputElement>('.coords-grid md-outlined-text-field').forEach((f) => { f.value = String((sel as Record<string, number>)[f.getAttribute('name')!]); });
+  const panels = mountToolPanels({
+    tool: toolEl, tx: (k, v) => tx(k as Key, v), esc, box: () => sel, dimension: () => dim,
+    java: world?.edition !== 'bedrock', locked: () => { if (prefs.editLock) refuseLocked('editLock'); return prefs.editLock; },
+    confirm: (text, ok, title) => askConfirm(text, ok, true, title),
+    paste: (from, dest) => edit(() => api<{ changed: number; skipped: number; ms: number }>('/api/op', { method: 'POST', body: { op: 'clone', dimension: dim, box: from, dest } }), (r) => txWith('opDone', { op: 'clone' }, { n: r.changed.toLocaleString('en'), ms: r.ms })),
+    deleteChunks: (box) => edit(() => api<{ deleted: number }>('/api/chunks/delete', { method: 'POST', body: { dimension: dim, box } }), (r) => tx('chunkDeleted', { n: r.deleted })),
+    say: (text) => notify(text),
+  });
+  /** One edit made from a tool panel: report it, then refresh everything that shows the world. */
+  async function edit<T>(run: () => Promise<T>, done: (r: T) => string) {
+    busy++;
+    try {
+      const r = await run();
+      play('success'); notify(done(r), false, { label: tx('undo'), run: () => undoLast() });
+      document.dispatchEvent(new Event('history-changed'));
+      reloadMap();
+    } catch (err) { notify((err as Error).message, true); } finally { busy--; }
+  }
+  showAmuletTool = (t) => {
+    prefs.editorTool = t; savePrefs(); panels.show(t);
+    mapEl.querySelectorAll<HTMLElement>('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
+  };
+  mapEl.querySelectorAll<HTMLElement>('[data-tool]').forEach((b) => b.addEventListener('click', () => showAmuletTool(b.dataset.tool as AmuletTool)));
+  showAmuletTool(prefs.editorTool);
   mountFly();
   /** The 3D fly view and the switch between it and the flat map. */
   function mountFly() {
     disposeFly?.();
     const flyCanvas = mapEl.querySelector<HTMLCanvasElement>('#fly')!, info = mapEl.querySelector<HTMLElement>('.fly-info')!, output = mapEl.querySelector<HTMLOutputElement>('#fly-status')!;
     const colour = (name: string): [number, number, number] => { const n = parseInt(getComputedStyle(document.documentElement).getPropertyValue(`--md-sys-color-${name}`).trim().slice(1), 16) || 0; return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
-    const show = (c: Camera) => { flyCamera = c; output.value = tx('flyStatus', { x: Math.floor(c.x), y: Math.floor(c.y), z: Math.floor(c.z), speed: Math.round(c.speed) }); };
+    const show = (c: Camera) => { flyCamera = c; output.value = tx('flyStatus', { x: Math.floor(c.x), y: Math.floor(c.y), z: Math.floor(c.z), speed: Math.round(c.speed) }) + (anchor ? ` · ${tx('cornerSecond')}` : ''); };
     let fly: ReturnType<typeof startFly>;
+    // Selecting by clicking: the first click fixes one corner, the second the other.
+    let anchor: { x: number; y: number; z: number } | undefined, cursor: typeof sel | undefined, reach = 12, looking = false, next: Ray | undefined;
+    /** The block on a line of sight, or the one at the chosen reach when there is none. */
+    const target = async (ray: Ray) => {
+      const [x, y, z] = ray.origin, [dx, dy, dz] = ray.direction;
+      const far = prefs.projection === 'orthographic' ? 512 : 200;
+      const { hit } = await api<{ hit: { x: number; y: number; z: number; block: string } | null }>(`/api/raycast?${new URLSearchParams({ dim, x: String(x), y: String(y), z: String(z), dx: String(dx), dy: String(dy), dz: String(dz), reach: String(far) })}`);
+      if (hit) return hit;
+      const len = Math.hypot(dx, dy, dz), away = prefs.projection === 'orthographic' ? 200 + reach : reach;
+      return { x: Math.floor(x + (dx / len) * away), y: Math.max(-64, Math.min(319, Math.floor(y + (dy / len) * away))), z: Math.floor(z + (dz / len) * away), block: '' };
+    };
+    type Point = { x: number; y: number; z: number };
+    const boxOf = (a: Point, b: Point) => ({ x1: a.x, y1: a.y, z1: a.z, x2: b.x, y2: b.y, z2: b.z });
+    const choose = (a: Point, b: Point) => { Object.assign(sel, boxOf(a, b)); syncSel?.(); size(); panels.refresh(); fly?.redraw(); };
+    // Only the newest pointer position is looked up, one request at a time.
+    const hover = async (ray: Ray) => {
+      next = ray;
+      if (looking) return;
+      looking = true;
+      try {
+        while (next) { const r = next; next = undefined; const p = await target(r); cursor = boxOf(p, p); if (anchor) choose(anchor, p); else fly?.redraw(); }
+      } catch { /* the next movement tries again */ } finally { looking = false; }
+    };
+    const click = async (ray: Ray, inspect: boolean) => {
+      try {
+        const p = await target(ray);
+        if (inspect) { notify(tx('inspected', { block: p.block || 'minecraft:air', x: p.x, y: p.y, z: p.z })); return; }
+        if (anchor) { choose(anchor, p); anchor = undefined; play('create'); } else { anchor = { x: p.x, y: p.y, z: p.z }; choose(p, p); }
+        if (flyCamera) show(flyCamera);
+      } catch (err) { notify((err as Error).message, true); }
+    };
+    const projection = mapEl.querySelector<HTMLElement>('#fly-projection')!;
+    const nameProjection = () => { projection.textContent = tx(prefs.projection === 'perspective' ? 'projPerspective' : 'projFlat'); };
+    nameProjection();
+    projection.addEventListener('click', () => { prefs.projection = prefs.projection === 'perspective' ? 'orthographic' : 'perspective'; savePrefs(); nameProjection(); fly?.redraw(); });
+    mapEl.querySelector('#fly-location')!.addEventListener('click', async () => {
+      const c = fly?.camera(); if (!c) return;
+      const answer = await askText(tx('flyLocation'), tx('flyLocationAsk'), `${Math.floor(c.x)} ${Math.floor(c.y)} ${Math.floor(c.z)}`);
+      if (answer === undefined) return;
+      const n = answer.trim().split(/[\s,]+/).map(Number);
+      if (n.length !== 3 || n.some((v) => !Number.isFinite(v) || Math.abs(v) > 30_000_000)) { notify(tx('gotoBad'), true); return; }
+      fly?.place({ x: n[0], y: n[1], z: n[2] });
+    });
+    mapEl.querySelector('#fly-speed')!.addEventListener('click', async () => {
+      const c = fly?.camera(); if (!c) return;
+      const answer = await askText(tx('flySpeed'), tx('flySpeedAsk'), String(Math.round(c.speed)));
+      const v = Number(answer);
+      if (answer !== undefined && Number.isFinite(v)) fly?.place({ speed: Math.max(2, Math.min(200, v)) });
+    });
+    mapEl.querySelector('#fly-close')!.addEventListener('click', () => { prefs.tab = 'worlds'; savePrefs(); render(); });
     const get = mapEl.querySelector<HTMLElement & { disabled: boolean }>('#textures-get')!;
     /** Use the textures the server can read; offer the download where it has none. */
     const loadTextures = async () => {
@@ -1280,7 +1359,10 @@ async function editorView(view: HTMLElement): Promise<void> {
         const start = flyCamera ?? { x: spawn.x + 0.5, y: spawn.y + 24, z: spawn.z - 40, yaw: 0, pitch: -0.5, speed: 20 };
         try {
           fly = startFly({
-            canvas: flyCanvas, camera: start, atlas: () => (flyAtlas ??= flatAtlas()), dimension: () => dim, selection: () => sel, moved: show,
+            canvas: flyCanvas, camera: start, projection: () => prefs.projection, cursor: () => cursor,
+            clicked: (ray, inspect) => void click(ray, inspect), hovered: (ray) => void hover(ray),
+            reach: (step) => { reach = Math.max(2, Math.min(100, reach + step * 2)); output.value = tx('reachNow', { n: reach }); },
+            cancel: () => { anchor = undefined; if (flyCamera) show(flyCamera); }, atlas: () => (flyAtlas ??= flatAtlas()), dimension: () => dim, selection: () => sel, moved: show,
             colours: () => ({ sky: colour('surface-container-lowest'), line: colour('primary') }),
             load: (d, cx, cz) => api<ArrayBuffer>(`/api/mesh?dim=${d}&cx=${cx}&cz=${cz}`),
             broke: (err) => notify((err as Error).message, true),
@@ -1290,6 +1372,7 @@ async function editorView(view: HTMLElement): Promise<void> {
       }
       mapEl.classList.toggle('flying', mode === 'fly');
       flyCanvas.hidden = info.hidden = mode !== 'fly';
+      mapEl.querySelectorAll<HTMLElement>('.fly-top, .amulet-tools').forEach((b) => { b.hidden = mode !== 'fly'; });
       get.hidden = mode !== 'fly' || get.dataset.need !== 'true';
       mapEl.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === mode)));
       if (mode === 'fly') fly!.redraw(); else drawMap();

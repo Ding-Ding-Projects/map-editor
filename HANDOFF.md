@@ -200,3 +200,8 @@ branch, checkout or stash. This section says what is finished, what is not, and 
 
 - `src/core/shapes.ts` turns block state and model files into faces (variants, multipart, turns, uvlock, tilted elements). `meshChunk` sends full cubes as before and shaped blocks as placements plus one face list per block state.
 - Known gaps: no lighting, plains biome colours, still opaque water, blocks without model elements (chests, signs, beds, banners) drawn as cubes, Bedrock worlds all cubes. Drawing speed on large detailed worlds has not been measured.
+
+## Selecting in 3D and the tool row, 28 November 2026
+
+- `src/core/raycast.ts` and `/api/raycast` find the block pointed at; `mountFly` in `src/ui/main.ts` turns two clicks into a box. `src/ui/amulet.ts` runs the tool row; `/api/chunks/delete` removes chunks and their entities, recorded in History.
+- Chunk deletion was run once in the desktop app through its confirmation and undone only in the automated test. Points of interest files are left as they are.
