@@ -172,7 +172,8 @@ Ticked means the built artifact was run and checked. Everything else says exactl
 - [ ] Paste with a preview, rotation and mirroring; copy between worlds; importing schematic formats; chunk creation and pruning; a redo button.
 - [x] Minecraft block textures in the 3D view: read from an installed version, or downloaded from Mojang after each person accepts the Minecraft EULA, checked against Mojang's size and checksum. Tried in the unpackaged desktop app with the 26.3 client; the web app in Docker and choosing a resource pack of your own were not tried.
 - [x] Block shapes in the 3D view from the client's model files: stairs, slabs, fences, panes, walls, doors, snow, plants, torches, turned logs and other modelled blocks, in Java Edition worlds. Seen in the unpackaged desktop app with the 26.3 client.
-- [ ] Stage four: lighting, biome colours, animated and see-through water, chests, signs and other blocks the game draws without a model, shapes in Bedrock worlds, smoother distant textures, and choosing a resource pack.
+- [x] Light in the 3D view (the game's saved light, or sky and shade where there is none), biome colours, see-through water, calmer distant textures, plain stand-in shapes for chests, signs, beds and banners, and adding your own resource pack. Light, water and distance were seen in the unpackaged desktop app; biome colours, saved light, stand-ins and resource packs are covered by tests only.
+- [ ] Soft corner shading, animated water and lava, true chest, sign, bed, banner and entity models, shapes and light in Bedrock worlds, and several resource packs in order.
 - [x] Orthographic projection with scroll to zoom, and a speed dialog.
 - [ ] Choosing your own keys for the camera controls.
 - [ ] Editor at 1440 px wide shows a sideways scrollbar under the workspace and cuts off the version line in the header.

@@ -85,6 +85,27 @@ function holds(when: Json, props: Record<string, string>): boolean {
 const fits = (key: string, props: Record<string, string>) => key === '' || key.split(',').every((pair) => { const [k, v] = pair.split('='); return props[k] === v; });
 const one = (v: Json) => (Array.isArray(v) ? v[0] : v);
 
+/**
+ * Chests, signs, beds and banners are drawn by the game itself and have no model, so they get a plain
+ * stand-in of about the right size, wearing the planks or wool they go with.
+ */
+function standIn(name: string, props: Record<string, string>): Json | undefined {
+  const slab = (from: number[], to: number[], texture: string, y = 0) => ({ y, model: { textures: { t: texture }, elements: [{ from, to, faces: Object.fromEntries(FACES.map((f) => [f, { texture: '#t' }])) }] } });
+  const quarter: Record<string, number> = { north: 0, east: 90, south: 180, west: 270 };
+  const turn = quarter[props.facing] ?? Math.round(Number(props.rotation ?? 0) / 4) * 90;
+  if (/^(trapped_)?chest$|copper_chest$/.test(name)) return slab([1, 0, 1], [15, 14, 15], 'block/oak_planks', turn);
+  if (name === 'ender_chest') return slab([1, 0, 1], [15, 14, 15], 'block/obsidian', turn);
+  const wall = /^(\w+?)_wall_(hanging_)?sign$/.exec(name);
+  if (wall) return slab([0, 4, 14], [16, 12, 16], `block/${wall[1]}_planks`, turn);
+  const sign = /^(\w+?)_(hanging_)?sign$/.exec(name);
+  if (sign) return slab([0, 7, 7], [16, 16, 9], `block/${sign[1]}_planks`, turn);
+  const bed = /^(\w+)_bed$/.exec(name);
+  if (bed) return slab([0, 0, 0], [16, 9, 16], `block/${bed[1]}_wool`, turn);
+  const banner = /^(\w+?)_(wall_)?banner$/.exec(name);
+  if (banner) return slab(banner[2] ? [1, 0, 14] : [1, 0, 7], banner[2] ? [15, 16, 16] : [15, 16, 9], `block/${banner[1]}_wool`, turn);
+  return undefined;
+}
+
 export function shapeResolver(json: ReadonlyMap<string, Json>, pictures: ReadonlySet<string>): ShapeOf {
   /** A model's elements and texture slots, its parents filled in underneath it. */
   const model = (id: string) => {
@@ -119,8 +140,12 @@ export function shapeResolver(json: ReadonlyMap<string, Json>, pictures: Readonl
     } else if (Array.isArray(state.multipart)) {
       applied = state.multipart.filter((part: Json) => holds(part.when, props)).map((part: Json) => one(part.apply));
     }
-    const parts = applied.filter((a) => a?.model).map((a) => ({ a, ...model(a.model) })).filter((m) => m.elements?.length);
-    if (!parts.length) return undefined;
+    let parts = applied.filter((a) => a?.model).map((a) => ({ a, ...model(a.model) })).filter((m) => m.elements?.length);
+    if (!parts.length) {
+      const made = standIn(bare(name), props);
+      if (!made) return undefined;
+      parts = [{ a: { y: made.y }, textures: made.model.textures, elements: made.model.elements }];
+    }
     // A single unturned model made only of full boxes (grass has two) is a cube.
     if (parts.length === 1 && !parts[0].a.x && !parts[0].a.y && parts[0].elements!.every(fullBox) && Object.keys(parts[0].elements![0].faces ?? {}).length === 6) return { cube: true };
     const quads: Quad[] = [];

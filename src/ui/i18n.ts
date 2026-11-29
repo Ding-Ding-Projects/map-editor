@@ -147,6 +147,7 @@ const S = {
   flyLocation: { en: 'Location', yue: '位置' }, flyLocationAsk: { en: 'x y z', yue: 'x y z' },
   flySpeed: { en: 'Speed', yue: '速度' }, flySpeedAsk: { en: 'Blocks a second, 2 to 200', yue: '每秒幾格，2 至 200' },
   closeWorld: { en: 'Close world', yue: '關閉世界' },
+  packAdd: { en: 'Resource pack', yue: '材質包' }, packRemove: { en: 'Remove resource pack', yue: '移除材質包' }, packAdded: { en: 'Resource pack {name} is in use.', yue: '用緊材質包 {name}。' },
   viewSwitch: { en: 'View', yue: '檢視' }, viewFly: { en: '3D', yue: '立體' }, viewMap: { en: 'Map', yue: '地圖' },
   flyView: { en: '3D fly view', yue: '立體飛行畫面' },
   flyHint: { en: 'W A S D to move, Space and Shift for up and down, drag to look, scroll to change speed', yue: 'W A S D 移動，Space 同 Shift 升降，拖動轉頭望，碌滑鼠改速度' },

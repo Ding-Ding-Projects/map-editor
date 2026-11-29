@@ -15,12 +15,12 @@ State on 2026-11-28:
   Linux for the record. Check the newest Build and release run before relying on a release.
 
 Next, in this order:
-1. The goal is the original Amulet editor. Stage one (3D fly view, src/ui/fly3d.ts and src/core/mesh.ts) and
-   Minecraft textures (src/core/textures.ts, src/ui/atlas.ts) and block shapes (src/core/shapes.ts) are built.
-   Do stage two, box selection by clicking in 3D, then the later stages listed in ROADMAP.md. Put each screen
-   on the design canvas (design/canvas), written by an Opus agent, before building it. The Amulet source may
-   sit next to this repository.
-2. Try the desktop top bar's window dragging and hidden menu shortcuts, and the installed package.
+1. The goal is the original Amulet editor. Built so far: 3D fly view, textures, block shapes, light, click
+   selection, the tool row, chunk deletion and projections. ROADMAP.md lists what is left, mainly several
+   boxes at once, paste preview and rotation, schematic imports, redo, and truer lighting and models. Put new
+   screens on the design canvas (design/canvas), written by an Opus agent. The Amulet source may sit next to
+   this repository.
+2. Try the installed package, real mouse and keyboard, large worlds and the Docker web app.
 3. The editor shows a sideways scrollbar and a cut-off version line at 1440 px wide, and logs
    "Identifier 'intermediateBody' has already been declared".
 

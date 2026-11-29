@@ -985,7 +985,7 @@ async function editorView(view: HTMLElement): Promise<void> {
       <canvas id="map" role="img" tabindex="0" aria-label="Top-down map"></canvas>
       <canvas id="fly" role="application" tabindex="0" aria-label="${esc(tx('flyView'))}. ${esc(tx('flyHint'))}" hidden></canvas>
       <md-filled-tonal-button id="textures-get" hidden>${esc(tx('texturesGet'))}</md-filled-tonal-button>
-      <div class="fly-top" role="toolbar" aria-label="${esc(tx('flyView'))}" hidden><button type="button" id="fly-projection"></button><button type="button" id="fly-location">${esc(tx('flyLocation'))}</button><button type="button" id="fly-speed">${esc(tx('flySpeed'))}</button><button type="button" id="fly-close">${esc(tx('closeWorld'))}</button></div>
+      <div class="fly-top" role="toolbar" aria-label="${esc(tx('flyView'))}" hidden><button type="button" id="fly-projection"></button><button type="button" id="fly-location">${esc(tx('flyLocation'))}</button><button type="button" id="fly-speed">${esc(tx('flySpeed'))}</button><button type="button" id="fly-pack" hidden></button><input type="file" id="fly-pack-file" accept=".zip" hidden><button type="button" id="fly-close">${esc(tx('closeWorld'))}</button></div>
       <div class="amulet-tools" role="toolbar" aria-label="${esc(tx('amuletTools'))}" hidden>${AMULET_TOOLS.map((t) => `<button type="button" data-tool="${t}" aria-pressed="false">${esc(tx(`edTool${t[0].toUpperCase()}${t.slice(1)}` as Key))}</button>`).join('')}</div>
       <div class="fly-info" hidden><output id="fly-status"></output><span>${esc(tx('flyHint'))}</span></div>
       <div class="coords md-typescale-body-small" id="coords">x 0 · z 0</div>
@@ -1345,8 +1345,22 @@ async function editorView(view: HTMLElement): Promise<void> {
         if (t.available) { flyAtlas = await textureAtlas(t); fly?.reload(); }
         get.hidden = t.available || mapEl.classList.contains('flying') === false;
         get.dataset.eula = t.eula; get.dataset.need = String(!t.available);
+        pack.hidden = !t.available; pack.dataset.on = String(Boolean(t.pack)); pack.textContent = tx(t.pack ? 'packRemove' : 'packAdd');
       } catch (err) { notify((err as Error).message, true); }
     };
+    const pack = mapEl.querySelector<HTMLElement>('#fly-pack')!, packFile = mapEl.querySelector<HTMLInputElement>('#fly-pack-file')!;
+    pack.addEventListener('click', async () => {
+      if (pack.dataset.on !== 'true') { packFile.click(); return; }
+      try { await api('/api/textures/pack/remove', { method: 'POST', body: {} }); await loadTextures(); } catch (err) { notify((err as Error).message, true); }
+    });
+    packFile.addEventListener('change', async () => {
+      const f = packFile.files?.[0]; packFile.value = ''; if (!f) return;
+      try {
+        const r = await fetch('/api/textures/pack', { method: 'POST', headers: { 'x-map-editor': '1' }, body: f });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? `${r.status}`);
+        notify(tx('packAdded', { name: f.name })); await loadTextures();
+      } catch (err) { notify((err as Error).message, true); }
+    });
     get.addEventListener('click', async () => {
       if (!await askConfirm(tx('texturesAsk', { url: get.dataset.eula ?? '' }), tx('texturesAccept'), false, tx('texturesGet'))) return;
       get.disabled = true; notify(tx('texturesWorking'));

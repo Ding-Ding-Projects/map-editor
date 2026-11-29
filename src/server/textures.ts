@@ -3,7 +3,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { readTextures, type BlockTextures } from '../core/textures.js';
+import { readTextures, isResourcePack, type BlockTextures } from '../core/textures.js';
 import type { ShapeOf } from '../core/shapes.js';
 
 export const EULA_URL = 'https://www.minecraft.net/en-us/eula';
@@ -11,10 +11,10 @@ const MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.jso
 const HOSTS = new Set(['piston-meta.mojang.com', 'piston-data.mojang.com', 'launchermeta.mojang.com', 'launcher.mojang.com']);
 const MAX_CLIENT = 200 * 1024 * 1024;
 
-export interface TextureAnswer extends Partial<BlockTextures> { available: boolean; source?: string }
+export interface TextureAnswer extends Partial<BlockTextures> { available: boolean; source?: string; pack?: boolean }
 
 export class Textures {
-  private cached?: { file: string; answer: TextureAnswer; shapeOf?: ShapeOf };
+  private cached?: { key: string; answer: TextureAnswer; shapeOf?: ShapeOf };
   constructor(private dataDir: string, private installed: string[], private fetchImpl: typeof fetch = fetch) {}
 
   private dir() { return path.join(this.dataDir, 'textures'); }
@@ -38,12 +38,25 @@ export class Textures {
   private async read() {
     const file = await this.find();
     if (!file) return undefined;
-    if (this.cached?.file !== file) {
-      const { shapeOf, ...t } = await readTextures(file);
-      this.cached = Object.keys(t.blocks).length ? { file, answer: { available: true, source: path.basename(file), ...t }, shapeOf } : { file, answer: { available: false } };
+    const packed = await fs.stat(this.packFile()).catch(() => undefined);
+    const key = `${file}|${packed?.mtimeMs ?? ''}|${packed?.size ?? ''}`;
+    if (this.cached?.key !== key) {
+      const { shapeOf, ...t } = await readTextures(file, packed ? this.packFile() : undefined);
+      this.cached = Object.keys(t.blocks).length ? { key, answer: { available: true, source: path.basename(file), pack: Boolean(packed), ...t }, shapeOf } : { key, answer: { available: false } };
     }
     return this.cached;
   }
+
+  /** Kept beside the textures folder, so it is never mistaken for a client file. */
+  private packFile() { return path.join(this.dataDir, 'resourcepack.zip'); }
+
+  /** Use a resource pack from now on; the file is moved into the app's data folder. */
+  async usePack(upload: string): Promise<void> {
+    if (!await isResourcePack(upload).catch(() => false)) throw new Error('That is not a Java Edition resource pack with block textures or models.');
+    await fs.rename(upload, this.packFile());
+  }
+
+  async removePack(): Promise<void> { await fs.rm(this.packFile(), { force: true }); }
 
   async get(): Promise<TextureAnswer> { return (await this.read())?.answer ?? { available: false }; }
 

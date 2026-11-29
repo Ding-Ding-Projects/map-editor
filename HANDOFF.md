@@ -205,3 +205,8 @@ branch, checkout or stash. This section says what is finished, what is not, and 
 
 - `src/core/raycast.ts` and `/api/raycast` find the block pointed at; `mountFly` in `src/ui/main.ts` turns two clicks into a box. `src/ui/amulet.ts` runs the tool row; `/api/chunks/delete` removes chunks and their entities, recorded in History.
 - Chunk deletion was run once in the desktop app through its confirmation and undone only in the automated test. Points of interest files are left as they are.
+
+## Light, biomes, water and packs, 28 November 2026
+
+- Brightness is one byte per face (`src/core/mesh.ts`), biome colours are in `src/ui/biomes.ts`, water is drawn in a second see-through pass, and the pack is kept as `resourcepack.zip` in the data folder.
+- A chunk edited here loses its saved light until the game recalculates it, so it is shown with sky and shade only.

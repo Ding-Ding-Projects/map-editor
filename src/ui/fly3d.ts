@@ -112,13 +112,14 @@ in vec3 shade;
 in float depth;
 uniform vec3 sky;
 uniform vec2 fog;
+uniform float opacity;
 uniform sampler2D pictures;
 in vec2 uv;
 out vec4 result;
 void main() {
   vec4 t = texture(pictures, uv);
   if (t.a < 0.1) discard;
-  result = vec4(mix(shade * t.rgb, sky, smoothstep(fog.x, fog.y, depth)), 1.0);
+  result = vec4(mix(shade * t.rgb, sky, smoothstep(fog.x, fog.y, depth)), opacity);
 }`;
 // Shaped blocks send every corner ready made.
 const SHAPED_VERTEX = `#version 300 es
@@ -171,11 +172,11 @@ export interface FlyOptions {
   cursor: () => Box | undefined;
 }
 
-interface Mesh { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; faces: number; shaped: WebGLVertexArrayObject; shapedBuffer: WebGLBuffer; corners: number; version: number; cx: number; cz: number; dim: string }
+interface Mesh { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; faces: number; water: WebGLVertexArrayObject; waterBuffer: WebGLBuffer; wet: number; shaped: WebGLVertexArrayObject; shapedBuffer: WebGLBuffer; corners: number; version: number; cx: number; cz: number; dim: string }
 
 /** Start the view. Returns undefined where WebGL 2 is not available. */
 export function startFly(o: FlyOptions) {
-  const gl = o.canvas.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true });
+  const gl = o.canvas.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true, premultipliedAlpha: false, alpha: false });
   if (!gl) return undefined;
   const program = (vs: string, fs: string) => {
     const p = gl.createProgram()!;
@@ -209,7 +210,11 @@ export function startFly(o: FlyOptions) {
     atlas = next;
     gl.bindTexture(gl.TEXTURE_2D, picture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, next.image);
-    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+    // Smaller copies calm distant surfaces; four of them stop before neighbouring pictures would mix.
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 4);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
   };
   takeAtlas();
@@ -218,10 +223,10 @@ export function startFly(o: FlyOptions) {
   let version = 0, running = false, done = false, dirty = true, last = 0, lastLook: { x: number; y: number } | undefined;
   const wake = () => { dirty = true; if (!running && !done) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
 
-  const drop = (key: string) => { const m = meshes.get(key); if (m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.buffer); gl.deleteVertexArray(m.shaped); gl.deleteBuffer(m.shapedBuffer); meshes.delete(key); } };
+  const drop = (key: string) => { const m = meshes.get(key); if (m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.buffer); gl.deleteVertexArray(m.shaped); gl.deleteBuffer(m.shapedBuffer); gl.deleteVertexArray(m.water); gl.deleteBuffer(m.waterBuffer); meshes.delete(key); } };
 
-  function upload(key: string, data: Uint8Array, shapedData: Float32Array, cx: number, cz: number, dim: string, v: number) {
-    drop(key);
+  /** One list of cube faces on the graphics card. */
+  function cubeFaces(data: Uint8Array) {
     const vao = gl!.createVertexArray()!, buffer = gl!.createBuffer()!;
     gl!.bindVertexArray(vao);
     gl!.bindBuffer(gl!.ARRAY_BUFFER, corners); gl!.enableVertexAttribArray(0); gl!.vertexAttribPointer(0, 2, gl!.FLOAT, false, 0, 0);
@@ -229,12 +234,18 @@ export function startFly(o: FlyOptions) {
     for (const [at, size, from, normal] of [[1, 2, 0, false], [2, 2, 2, false], [3, 1, 4, false], [4, 3, 5, true], [5, 2, 8, false]] as const) {
       gl!.enableVertexAttribArray(at); gl!.vertexAttribPointer(at, size, gl!.UNSIGNED_BYTE, normal, INSTANCE_BYTES, from); gl!.vertexAttribDivisor(at, 1);
     }
+    return { vao, buffer, count: data.length / INSTANCE_BYTES };
+  }
+
+  function upload(key: string, data: Uint8Array, waterData: Uint8Array, shapedData: Float32Array, cx: number, cz: number, dim: string, v: number) {
+    drop(key);
+    const solid = cubeFaces(data), water = cubeFaces(waterData);
     const shaped = gl!.createVertexArray()!, shapedBuffer = gl!.createBuffer()!;
     gl!.bindVertexArray(shaped);
     gl!.bindBuffer(gl!.ARRAY_BUFFER, shapedBuffer); gl!.bufferData(gl!.ARRAY_BUFFER, shapedData, gl!.STATIC_DRAW);
     for (const [at, size, from] of [[0, 3, 0], [1, 2, 3], [2, 3, 5]]) { gl!.enableVertexAttribArray(at); gl!.vertexAttribPointer(at, size, gl!.FLOAT, false, CORNER_FLOATS * 4, from * 4); }
     gl!.bindVertexArray(null);
-    meshes.set(key, { vao, buffer, faces: data.length / INSTANCE_BYTES, shaped, shapedBuffer, corners: shapedData.length / CORNER_FLOATS, version: v, cx, cz, dim });
+    meshes.set(key, { vao: solid.vao, buffer: solid.buffer, faces: solid.count, water: water.vao, waterBuffer: water.buffer, wet: water.count, shaped, shapedBuffer, corners: shapedData.length / CORNER_FLOATS, version: v, cx, cz, dim });
   }
 
   /** Ask for the missing chunks around the camera, nearest first, and forget the far ones. */
@@ -256,7 +267,7 @@ export function startFly(o: FlyOptions) {
           if (done) return;
           const mesh = unpackMesh(new Uint8Array(data));
           if (mesh.faces.length % FACE_BYTES) throw new Error('Unreadable chunk');
-          upload(key, instances(mesh, atlas!), shapedCorners(mesh, atlas!), x, z, dim, asked); wake();
+          upload(key, instances(mesh, atlas!, 'solid'), instances(mesh, atlas!, 'water'), shapedCorners(mesh, atlas!), x, z, dim, asked); wake();
         },
         (error) => { if (!done) { const first = !failed.size; failed.add(key); if (first) o.broke(error); } },
       ).finally(() => { loading.delete(key); stream(); });
@@ -281,6 +292,8 @@ export function startFly(o: FlyOptions) {
     gl!.uniformMatrix4fv(uniform(blocks, 'matrix'), false, matrix);
     gl!.uniform3f(uniform(blocks, 'sky'), sky[0], sky[1], sky[2]);
     gl!.uniform2f(uniform(blocks, 'fog'), fog[0], fog[1]);
+    gl!.uniform1f(uniform(blocks, 'opacity'), 1);
+    gl!.disable(gl!.BLEND);
     gl!.uniform1f(uniform(blocks, 'columns'), atlas!.columns);
     gl!.activeTexture(gl!.TEXTURE0); gl!.bindTexture(gl!.TEXTURE_2D, picture);
     for (const m of meshes.values()) {
@@ -293,12 +306,24 @@ export function startFly(o: FlyOptions) {
     gl!.uniformMatrix4fv(uniform(shapedBlocks, 'matrix'), false, matrix);
     gl!.uniform3f(uniform(shapedBlocks, 'sky'), sky[0], sky[1], sky[2]);
     gl!.uniform2f(uniform(shapedBlocks, 'fog'), fog[0], fog[1]);
+    gl!.uniform1f(uniform(shapedBlocks, 'opacity'), 1);
     for (const m of meshes.values()) {
       if (m.dim !== dim || !m.corners) continue;
       gl!.uniform3f(uniform(shapedBlocks, 'offset'), m.cx * 16 - camera.x, -camera.y, m.cz * 16 - camera.z);
       gl!.bindVertexArray(m.shaped);
       gl!.drawArrays(gl!.TRIANGLES, 0, m.corners);
     }
+    // Water last, the far chunks first, so what is under it shows through.
+    gl!.useProgram(blocks);
+    gl!.uniform1f(uniform(blocks, 'opacity'), 0.7);
+    gl!.enable(gl!.BLEND); gl!.blendFunc(gl!.SRC_ALPHA, gl!.ONE_MINUS_SRC_ALPHA); gl!.depthMask(false);
+    const far = (m: Mesh) => Math.hypot(m.cx * 16 + 8 - camera.x, m.cz * 16 + 8 - camera.z);
+    for (const m of [...meshes.values()].filter((m) => m.dim === dim && m.wet).sort((a, b) => far(b) - far(a))) {
+      gl!.uniform3f(uniform(blocks, 'offset'), m.cx * 16 - camera.x, -camera.y, m.cz * 16 - camera.z);
+      gl!.bindVertexArray(m.water);
+      gl!.drawArraysInstanced(gl!.TRIANGLES, 0, 6, m.wet);
+    }
+    gl!.depthMask(true); gl!.disable(gl!.BLEND);
     gl!.useProgram(lines);
     gl!.uniformMatrix4fv(uniform(lines, 'matrix'), false, matrix);
     gl!.disable(gl!.DEPTH_TEST);

@@ -160,6 +160,32 @@ export class Chunk {
     s.set(x & 15, ((y % 16) + 16) % 16, z & 15, b);
   }
 
+  private light?: Map<number, { sky?: Int8Array; block?: Int8Array }>;
+
+  /**
+   * The saved light at a position, 0 to 15. Undefined when the chunk holds none, or when it has been edited
+   * here and the game has yet to work its light out again.
+   */
+  getLight(x: number, y: number, z: number): number | undefined {
+    if (getNumber(this.root.tag, 'isLightOn') === 0) return undefined;
+    if (!this.light) {
+      this.light = new Map();
+      for (const s of getList(this.root.tag, 'sections') ?? []) {
+        if (s.type !== TagType.Compound) continue;
+        const sy = getNumber(s, 'Y'), sky = s.value.get('SkyLight'), block = s.value.get('BlockLight');
+        if (sy === undefined || (sky?.type !== TagType.ByteArray && block?.type !== TagType.ByteArray)) continue;
+        this.light.set(sy, { sky: sky?.type === TagType.ByteArray ? sky.value : undefined, block: block?.type === TagType.ByteArray ? block.value : undefined });
+      }
+    }
+    if (!this.light.size) return undefined;
+    const sy = Math.floor(y / 16), at = this.light.get(sy);
+    // Nothing is saved for the open air above the highest lit section.
+    if (!at) return sy > Math.max(...this.light.keys()) ? 15 : 0;
+    const i = ((((y % 16) + 16) % 16) * 16 + (z & 15)) * 16 + (x & 15);
+    const read = (a?: Int8Array) => (a ? ((a[i >> 1] & 255) >> ((i & 1) * 4)) & 15 : 0);
+    return Math.max(read(at.sky), read(at.block));
+  }
+
   getBiome(x: number, y: number, z: number): string | undefined {
     const b = this.biomes.get(Math.floor(y / 16));
     if (!b) return undefined;

@@ -1,6 +1,7 @@
 // One picture holding every block texture, and the per-face data that points into it.
 import { FACE_BYTES, type Mesh } from '../core/mesh.js';
 import { blockColor } from '../core/colors.js';
+import { biomeColours } from './biomes.js';
 
 /** Bytes per drawn face: x, z, y (two), direction, tint red, green, blue, picture number (two). */
 export const INSTANCE_BYTES = 10;
@@ -16,7 +17,7 @@ export interface Atlas {
   /** Texture name to picture number, for shaped blocks. */
   numbers?: Map<string, number>;
 }
-export interface TextureAnswer { available: boolean; blocks?: Record<string, [string, string, string]>; textures?: Record<string, string> }
+export interface TextureAnswer { available: boolean; pack?: boolean; blocks?: Record<string, [string, string, string]>; textures?: Record<string, string> }
 
 export function flatAtlas(): Atlas {
   return { image: new ImageData(new Uint8ClampedArray(SIZE * SIZE * 4).fill(255), SIZE, SIZE), columns: 1, blocks: new Map() };
@@ -53,12 +54,11 @@ const WHITE: Colour = [255, 255, 255];
 /** Numbers per corner of a shaped block: position (3), picture position (2), colour (3). */
 export const CORNER_FLOATS = 8;
 /** The colour of a face the model marks as coloured by biome. */
-function biomeColour(block: string): Colour {
+function biomeColour(block: string, biome?: string): Colour {
   if (block === 'redstone_wire') return [190, 20, 10];
-  if (block === 'water' || block === 'water_cauldron') return [63, 118, 228];
-  if (block === 'grass_block') return [145, 189, 89];
-  const named = tint(block, 2);
-  return named === WHITE ? [145, 189, 89] : named;
+  if (block === 'water_cauldron') return biomeColours(biome).water;
+  const named = tint(block, 2, biome);
+  return named === WHITE ? biomeColours(biome).grass : named;
 }
 
 /** The triangles of a chunk's shaped blocks, with positions measured from the chunk's corner. */
@@ -71,41 +71,47 @@ export function shapedCorners(mesh: Mesh, atlas: Atlas): Float32Array {
       if (q.cull >= 0 && hidden & (1 << q.cull)) continue;
       const n = atlas.numbers?.get(q.texture);
       if (n === undefined) continue;
-      const colour = q.tinted ? biomeColour(name) : WHITE;
+      const colour = q.tinted ? biomeColour(name, mesh.biomes?.[id]) : WHITE, bright = placed[from + 7] / 255;
       for (const i of [0, 1, 2, 0, 2, 3]) {
         const u = Math.min(0.998, Math.max(0.002, q.uv[i * 2])), v = Math.min(0.998, Math.max(0.002, q.uv[i * 2 + 1]));
         out.push(x + q.p[i * 3], y + q.p[i * 3 + 1], z + q.p[i * 3 + 2], ((n % atlas.columns) + u) / atlas.columns, (Math.floor(n / atlas.columns) + v) / atlas.columns,
-          (colour[0] / 255) * q.light, (colour[1] / 255) * q.light, (colour[2] / 255) * q.light);
+          (colour[0] / 255) * q.light * bright, (colour[1] / 255) * q.light * bright, (colour[2] / 255) * q.light * bright);
       }
     }
   }
   return new Float32Array(out);
 }
 /** Minecraft stores these textures grey and colours them by biome; the plains colours are used. */
-export function tint(block: string, direction: number): Colour {
-  if (block === 'water') return [63, 118, 228];
-  if (block === 'grass_block') return direction === 2 ? [145, 189, 89] : WHITE;
-  if (/^(short_grass|grass|tall_grass|fern|large_fern|sugar_cane)$/.test(block)) return [145, 189, 89];
+export function tint(block: string, direction: number, biome?: string): Colour {
+  const c = biomeColours(biome);
+  if (block === 'water') return c.water;
+  if (block === 'grass_block') return direction === 2 ? c.grass : WHITE;
+  if (/^(short_grass|grass|tall_grass|fern|large_fern|sugar_cane)$/.test(block)) return c.grass;
+  // Spruce and birch keep their colour in every biome.
   if (block === 'spruce_leaves') return [97, 153, 97];
   if (block === 'birch_leaves') return [128, 167, 85];
-  if (/^(oak|jungle|acacia|dark_oak|mangrove)_leaves$|^vine$/.test(block)) return [119, 171, 47];
+  if (/^(oak|jungle|acacia|dark_oak|mangrove)_leaves$|^vine$/.test(block)) return c.foliage;
   return WHITE;
 }
 
 /** A chunk's faces as the graphics card reads them, with each face's picture or flat colour chosen. */
-export function instances(mesh: Mesh, atlas: Atlas): Uint8Array {
-  const kinds = mesh.names.map((full) => {
+export function instances(mesh: Mesh, atlas: Atlas, only: 'all' | 'solid' | 'water' = 'all'): Uint8Array {
+  const kinds = mesh.names.map((full, i) => {
     const name = full.replace(/^minecraft:/, '');
-    return { name, pictures: atlas.blocks.get(name), flat: blockColor(full) as Colour };
+    return { name, pictures: atlas.blocks.get(name), flat: blockColor(full) as Colour, biome: mesh.biomes?.[i], wanted: only === 'all' || (name === 'water') === (only === 'water') };
   });
   const count = mesh.faces.length / FACE_BYTES, out = new Uint8Array(count * INSTANCE_BYTES);
+  let used = 0;
   for (let i = 0; i < count; i++) {
-    const from = i * FACE_BYTES, to = i * INSTANCE_BYTES, d = mesh.faces[from + 4];
+    const from = i * FACE_BYTES, d = mesh.faces[from + 4];
     const kind = kinds[mesh.faces[from + 5] + mesh.faces[from + 6] * 256];
+    if (!kind.wanted) continue;
     const picture = kind.pictures ? kind.pictures[d === 2 ? 0 : d === 3 ? 2 : 1] : 0;
-    const [r, g, b] = kind.pictures ? tint(kind.name, d) : kind.flat;
-    out.set(mesh.faces.subarray(from, from + 5), to);
-    out.set([r, g, b, picture & 255, picture >> 8], to + 5);
+    const bright = mesh.faces[from + 7] / 255;
+    const [r, g, b] = (kind.pictures ? tint(kind.name, d, kind.biome) : kind.flat).map((v) => Math.round(v * bright));
+    out.set(mesh.faces.subarray(from, from + 5), used);
+    out.set([r, g, b, picture & 255, picture >> 8], used + 5);
+    used += INSTANCE_BYTES;
   }
-  return out;
+  return out.subarray(0, used);
 }

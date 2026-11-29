@@ -3,6 +3,11 @@
 import yauzl from 'yauzl';
 import { shapeResolver, type ShapeOf } from './shapes.js';
 
+/** True when a zip file holds anything a resource pack could change here. */
+export async function isResourcePack(file: string): Promise<boolean> {
+  return (await entries(file, (n) => BLOCKSTATE.test(n) || MODEL.test(n) || TEXTURE.test(n))).size > 0;
+}
+
 export interface BlockTextures {
   /** Block name without "minecraft:" to the textures of its top, sides and bottom. */
   blocks: Record<string, [string, string, string]>;
@@ -39,8 +44,11 @@ function entries(file: string, wanted: (name: string) => boolean): Promise<Map<s
 
 const bare = (id: string) => id.replace(/^minecraft:/, '');
 
-export async function readTextures(file: string): Promise<BlockTextures & { shapeOf: ShapeOf }> {
-  const files = await entries(file, (n) => BLOCKSTATE.test(n) || MODEL.test(n) || TEXTURE.test(n));
+/** `pack` is a resource pack whose files take the place of the same files in the client. */
+export async function readTextures(file: string, pack?: string): Promise<BlockTextures & { shapeOf: ShapeOf }> {
+  const wanted = (n: string) => BLOCKSTATE.test(n) || MODEL.test(n) || TEXTURE.test(n);
+  const files = await entries(file, wanted);
+  if (pack) for (const [name, data] of await entries(pack, wanted)) files.set(name, data);
   const json = new Map<string, any>(), pictures = new Map<string, Buffer>(), states: string[] = [];
   for (const [name, data] of files) {
     const t = TEXTURE.exec(name);

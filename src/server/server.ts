@@ -122,7 +122,7 @@ export async function createServer(opts: ServerOptions) {
     if (p === '/api/changelog') return send(200, { entries: build.changelog ?? null });
 
     // Same-origin JSON only for state-changing calls (blocks cross-site form posts).
-    const isUpload = (p === '/api/worlds/upload' || p === '/api/extensions/upload' || p === '/api/structure/place') && req.method === 'POST';
+    const isUpload = (p === '/api/worlds/upload' || p === '/api/extensions/upload' || p === '/api/structure/place' || p === '/api/textures/pack') && req.method === 'POST';
     // Same-origin JSON only for state-changing calls (blocks cross-site form posts). Uploads instead
     // carry a custom header, which a cross-site form cannot send.
     if (req.method !== 'GET' && !isUpload && !(req.headers['content-type'] ?? '').startsWith('application/json')) throw new HttpError(415, 'Send JSON');
@@ -188,6 +188,19 @@ export async function createServer(opts: ServerOptions) {
     if (p === '/api/textures' && req.method === 'GET') {
       try { return send(200, { ...await textures.get(), eula: EULA_URL }); } catch (e) { throw new HttpError(500, `The texture file could not be read: ${(e as Error).message}`); }
     }
+    if (p === '/api/textures/pack' && req.method === 'POST') {
+      const limit = 150 * 1024 * 1024, tooBig = 'Resource packs are limited to 150 MiB.';
+      if (Number(req.headers['content-length'] ?? 0) > limit) throw new HttpError(413, tooBig);
+      const tmpDir = path.join(opts.dataDir, 'uploads');
+      await fs.mkdir(tmpDir, { recursive: true });
+      const tmp = path.join(tmpDir, randomBytes(8).toString('hex') + '.zip');
+      let size = 0;
+      req.on('data', (c: Buffer) => { size += c.length; if (size > limit) req.destroy(new Error('too large')); });
+      try { await pipeline(req, createWriteStream(tmp)); await textures.usePack(tmp); note('settings', user.name, 'Added a resource pack'); return send(201, {}); }
+      catch (e) { throw new HttpError(size > limit ? 413 : 400, size > limit ? tooBig : (e as Error).message); }
+      finally { await fs.rm(tmp, { force: true }); }
+    }
+    if (p === '/api/textures/pack/remove' && req.method === 'POST') { await textures.removePack(); note('settings', user.name, 'Removed the resource pack'); return send(200, {}); }
     if (p === '/api/textures/download' && req.method === 'POST') {
       // Each person answers for themselves: nothing is fetched without their own yes.
       if ((await body(req)).acceptEula !== true) throw new HttpError(400, 'Accept the Minecraft EULA first.');
