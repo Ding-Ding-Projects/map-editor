@@ -91,7 +91,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
         <sc-if value="{{is3d}}" hint-placeholder-val="{{ true }}">
           <div class="view-in" style="position: absolute; inset: 0">
-            <svg role="img" aria-label="First-person 3D view of the terrain with the selection box" viewBox="0 0 820 760" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block">
+            <svg role="application" aria-label="3D fly view. Click a block for the first corner and another for the second." onClick="{{viewClick}}" viewBox="0 0 820 760" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair">
               <defs>
                 <linearGradient id="fv-sky" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0" stop-color="{{skyTop}}"></stop>
@@ -106,6 +106,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
                 <pattern id="tx-plank" width="12" height="6" patternUnits="userSpaceOnUse"><path d="M0 5.5h12M8 0v5.5" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="1"></path><rect x="2" y="2" width="3" height="1" fill="rgba(255,255,255,.12)"></rect></pattern>
                 <pattern id="tx-glass" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M2 2l3 3M6 6l2 2" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1"></path></pattern>
                 <pattern id="tx-plant" width="4" height="4" patternUnits="userSpaceOnUse"><rect x="0" y="0" width="1" height="4" fill="rgba(0,0,0,.18)"></rect></pattern>
+                <pattern id="tx-wool" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 2h6M0 5h6" fill="none" stroke="rgba(0,0,0,.14)" stroke-width="1"></path></pattern>
               </defs>
               <rect x="-40" y="-40" width="900" height="840" fill="url(#fv-sky)"></rect>
               <g class="fly-cam">
@@ -119,7 +120,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
                 <line x1="410" y1="372" x2="410" y2="388"></line>
               </g>
             </svg>
-            <span style="position: absolute; left: {{selTagX}}; top: {{selTagY}}; height: 28px; padding: 0 12px; border-radius: 8px; background: {{t.inverseSurface}}; color: {{t.inverseOnSurface}}; font-family: 'Roboto Mono', monospace; font-size: 12px; line-height: 28px">8 × 6 × 7</span>
+            <span style="position: absolute; left: {{selTagX}}; top: {{selTagY}}; height: 28px; padding: 0 12px; border-radius: 8px; background: {{t.inverseSurface}}; color: {{t.inverseOnSurface}}; font-family: 'Roboto Mono', monospace; font-size: 12px; line-height: 28px; pointer-events: none">{{sizeText}}</span>
           </div>
         </sc-if>
 
@@ -131,7 +132,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
               </sc-for>
             </div>
             <div style="position: absolute; left: 32%; top: 30%; width: 24%; height: 26%; border-radius: 4px; border: 2px solid {{t.primary}}; background: rgba(143,216,138,.16)"></div>
-            <span style="position: absolute; left: calc(32% + 8px); top: calc(30% - 36px); height: 28px; padding: 0 12px; border-radius: 8px; background: {{t.inverseSurface}}; color: {{t.inverseOnSurface}}; font-family: 'Roboto Mono', monospace; font-size: 12px; line-height: 28px">8 × 6 × 7</span>
+            <span style="position: absolute; left: calc(32% + 8px); top: calc(30% - 36px); height: 28px; padding: 0 12px; border-radius: 8px; background: {{t.inverseSurface}}; color: {{t.inverseOnSurface}}; font-family: 'Roboto Mono', monospace; font-size: 12px; line-height: 28px">{{sizeText}}</span>
           </div>
         </sc-if>
 
@@ -146,30 +147,51 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
           <button style="height: 40px; padding: 0 16px; border-radius: 20px; border: 0; background: {{t.secondaryContainer}}; color: {{t.onSecondaryContainer}}; font-weight: 500; display: inline-flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h11a5 5 0 010 10h-3"></path></svg>Undo</button>
         </div>
 
-        <sc-if value="{{askTextures}}" hint-placeholder-val="{{ false }}">
-          <button onClick="{{getTextures}}" style="position: absolute; right: 16px; top: 84px; height: 40px; padding: 0 16px 0 12px; border-radius: 20px; border: 0; background: {{t.secondaryContainer}}; color: {{t.onSecondaryContainer}}; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.25)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>Get Minecraft textures</button>
+        <sc-if value="{{is3d}}" hint-placeholder-val="{{ true }}">
+          <div role="toolbar" aria-label="3D fly view" style="position: absolute; left: 0; right: 0; top: 80px; margin: 0 auto; width: fit-content; max-width: calc(100% - 16px); display: flex; gap: 4px; padding: 6px; border-radius: 28px; overflow-x: auto; background: {{t.surfaceContainerHigh}}; color: {{t.onSurface}}; box-shadow: 0 2px 6px rgba(0,0,0,.25)">
+            <button onClick="{{toggleProj}}" aria-pressed="{{isOrtho}}" style="{{topBtn}}">{{projLabel}}</button>
+            <button onClick="{{nextLocation}}" style="{{topBtn}}">Location</button>
+            <button onClick="{{nextSpeed}}" style="{{topBtn}}">Speed</button>
+            <sc-if value="{{showPack}}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{togglePack}}" style="{{topBtn}}">{{packLabel}}</button>
+            </sc-if>
+            <button style="{{topBtn}}">Close world</button>
+          </div>
+          <div role="toolbar" aria-label="Editor tools" style="position: absolute; left: 0; right: 0; bottom: 12px; margin: 0 auto; width: fit-content; max-width: calc(100% - 16px); display: flex; gap: 4px; padding: 6px; border-radius: 28px; overflow-x: auto; background: {{t.primaryContainer}}; color: {{t.onPrimaryContainer}}; box-shadow: 0 2px 6px rgba(0,0,0,.25)">
+            <sc-for list="{{amulet}}" as="a" hint-placeholder-count="6">
+              <button onClick="{{a.pick}}" aria-pressed="{{a.active}}" style="{{a.style}}">{{a.label}}</button>
+            </sc-for>
+          </div>
         </sc-if>
 
-        <div role="status" style="position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px; align-items: center; height: 40px; padding: 0 16px; border-radius: 20px; background: {{t.surfaceContainerHigh}}; color: {{t.onSurfaceVariant}}; font-family: 'Roboto Mono', monospace; font-size: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.2)">{{statusText}}</div>
+        <sc-if value="{{askTextures}}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{getTextures}}" style="position: absolute; right: 16px; top: 136px; height: 40px; padding: 0 16px 0 12px; border-radius: 20px; border: 0; background: {{t.secondaryContainer}}; color: {{t.onSecondaryContainer}}; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.25)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>Get Minecraft textures</button>
+        </sc-if>
+
+        <div role="status" style="position: absolute; left: 16px; bottom: {{infoBottom}}; display: flex; gap: 8px; align-items: center; height: 40px; padding: 0 16px; border-radius: 20px; background: {{t.surfaceContainerHigh}}; color: {{t.onSurfaceVariant}}; font-family: 'Roboto Mono', monospace; font-size: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.2)">{{statusText}}</div>
 
         <sc-if value="{{is3d}}" hint-placeholder-val="{{ true }}">
-          <div style="position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 340px); min-height: 40px; display: flex; align-items: center; padding: 0 16px; border-radius: 20px; background: {{t.inverseSurface}}; color: {{t.inverseOnSurface}}; font-size: 13px; text-align: center">W A S D to move, Space and Shift for up and down, drag to look, scroll to change speed</div>
+          <div style="position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); max-width: calc(100% - 440px); min-height: 40px; display: flex; align-items: center; padding: 0 16px; border-radius: 20px; background: {{t.inverseSurface}}; color: {{t.inverseOnSurface}}; font-size: 13px; text-align: center">W A S D to move, Space and Shift for up and down, drag to look, scroll to change speed</div>
         </sc-if>
       </div>
     </section>
 
-    <aside aria-label="Fill tool" style="flex: 1 1 320px; max-width: 360px; display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 28px; background: {{t.surfaceContainerLow}}">
-      <div role="tablist" aria-label="Tools" style="display: flex; flex-wrap: wrap; gap: 8px">
-        <sc-for list="{{tools}}" as="tool" hint-placeholder-count="6">
-          <button role="tab" aria-selected="{{tool.active}}" onClick="{{tool.pick}}" style="{{tool.style}}">{{tool.label}}</button>
-        </sc-for>
-      </div>
+    <aside aria-label="{{amuletName}}" style="flex: 1 1 320px; max-width: 360px; display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 28px; background: {{t.surfaceContainerLow}}">
       <div style="display: flex; align-items: center; gap: 12px">
         <div aria-hidden="true" style="width: 56px; height: 56px; border-radius: 18px 18px 18px 4px; background: {{t.tertiaryContainer}}; color: {{t.onTertiaryContainer}}; display: grid; place-items: center">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 11l-8-8-8 8 8 8 8-8z"></path><path d="M21 15s-2 2.5-2 4a2 2 0 004 0c0-1.5-2-4-2-4z"></path></svg>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7l8-4 8 4-8 4-8-4z"></path><path d="M4 7v10l8 4 8-4V7"></path></svg>
         </div>
-        <h2 style="margin: 0; font-size: 36px; line-height: 40px; font-weight: 700; letter-spacing: -0.5px">{{tool}}</h2>
+        <h2 style="margin: 0; font-size: 36px; line-height: 40px; font-weight: 700; letter-spacing: -0.5px">{{amuletName}}</h2>
       </div>
+
+      <sc-if value="{{isOperation}}" hint-placeholder-val="{{ true }}">
+        <div role="radiogroup" aria-label="Tools" style="display: flex; flex-wrap: wrap; gap: 8px">
+          <sc-for list="{{tools}}" as="tool" hint-placeholder-count="6">
+            <button role="radio" aria-checked="{{tool.active}}" onClick="{{tool.pick}}" style="{{tool.style}}">{{tool.label}}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+
       <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
         <sc-for list="{{coords}}" as="k" hint-placeholder-count="6">
           <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: {{t.onSurfaceVariant}}">{{k.n}}
@@ -177,42 +199,94 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
           </label>
         </sc-for>
       </div>
-      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: {{t.onSurfaceVariant}}">Block
-        <input value="minecraft:stone_bricks" style="height: 56px; padding: 0 16px; border-radius: 4px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.onSurface}}; font-family: 'Roboto Mono', monospace; font-size: 14px">
-      </label>
-      <div style="display: flex; flex-wrap: wrap; gap: 8px">
-        <sc-for list="{{recent}}" as="r" hint-placeholder-count="4">
-          <button style="height: 32px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.onSurfaceVariant}}; font-size: 14px">{{r}}</button>
-        </sc-for>
-      </div>
-      <span style="font-size: 14px; color: {{t.onSurfaceVariant}}">dx=8, dy=6, dz=7 · 336 blocks</span>
-      <button style="height: 56px; border-radius: 28px; border: 0; background: {{t.primary}}; color: {{t.onPrimary}}; font-size: 16px; font-weight: 600">Run {{tool}}</button>
-      <div style="display: flex; gap: 8px">
-        <button style="flex: 1; height: 40px; border-radius: 20px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.primary}}; font-weight: 500">Copy</button>
-        <button style="flex: 1; height: 40px; border-radius: 20px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.primary}}; font-weight: 500">Cut</button>
-        <button style="flex: 1; height: 40px; border-radius: 20px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.primary}}; font-weight: 500">Paste</button>
-      </div>
+
+      <sc-if value="{{isSelect}}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: {{t.onSurfaceVariant}}">In the 3D view, click a block for the first corner and another for the second. R and F reach further or nearer when pointing at nothing, Alt-click names a block, Escape gives up a half-made box.</p>
+        <span style="font-size: 14px; color: {{t.onSurfaceVariant}}">{{sizeLine}}</span>
+      </sc-if>
+
+      <sc-if value="{{isPaste}}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: {{t.onSurfaceVariant}}">Copy the selection, select where it should go, then paste. The copy lands with its lowest corner at the lowest corner of the selection.</p>
+        <p aria-live="polite" style="margin: 0; font-size: 14px; color: {{t.onSurface}}">{{pasteState}}</p>
+        <button onClick="{{copySel}}" style="height: 40px; border-radius: 20px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.primary}}; font-weight: 500">Copy selection</button>
+        <button aria-disabled="{{pasteOff}}" style="height: 40px; border-radius: 20px; border: 0; background: {{pasteBg}}; color: {{pasteFg}}; font-weight: 600">Paste at selection</button>
+      </sc-if>
+
+      <sc-if value="{{isOperation}}" hint-placeholder-val="{{ true }}">
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: {{t.onSurfaceVariant}}">Block
+          <input value="minecraft:stone_bricks" style="height: 56px; padding: 0 16px; border-radius: 4px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.onSurface}}; font-family: 'Roboto Mono', monospace; font-size: 14px">
+        </label>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <sc-for list="{{recent}}" as="r" hint-placeholder-count="4">
+            <button style="height: 32px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.onSurfaceVariant}}; font-size: 14px">{{r}}</button>
+          </sc-for>
+        </div>
+        <span style="font-size: 14px; color: {{t.onSurfaceVariant}}">{{sizeLine}}</span>
+        <button style="height: 56px; border-radius: 28px; border: 0; background: {{t.primary}}; color: {{t.onPrimary}}; font-size: 16px; font-weight: 600">Run {{tool}}</button>
+      </sc-if>
+
+      <sc-if value="{{isStructures}}" hint-placeholder-val="{{ false }}">
+        <section aria-label="Structures" style="display: flex; flex-direction: column; gap: 12px">
+          <h3 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600">Structures</h3>
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: {{t.onSurfaceVariant}}">Structure files (.nbt) work with Minecraft structure blocks and /place template. Chest contents, sign text, mobs and item frames inside the selection come along.</p>
+          <sc-if value="{{isExport}}" hint-placeholder-val="{{ false }}">
+            <button style="height: 40px; border-radius: 20px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.primary}}; font-weight: 500">Save selection as .nbt</button>
+          </sc-if>
+          <sc-if value="{{isImport}}" hint-placeholder-val="{{ false }}">
+            <button style="height: 40px; border-radius: 20px; border: 1px solid {{t.outline}}; background: transparent; color: {{t.primary}}; font-weight: 500">Place a .nbt file…</button>
+          </sc-if>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{isChunk}}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: {{t.onSurfaceVariant}}">{{chunkNote}}</p>
+        <button style="height: 40px; border-radius: 20px; border: 0; background: {{t.primary}}; color: {{t.onPrimary}}; font-weight: 600">Delete chunks</button>
+      </sc-if>
     </aside>
   </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"seed":{"editor":"color","default":"#4C8C4A"},"motion":{"editor":"boolean","default":true},"textures":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
-  renderVals() { const v = this.baseVals(); const s = this.props.seed ?? '#4C8C4A'; if (v.t && s.toLowerCase() !== '#4c8c4a') { v.t.primary = s; v.t.onPrimary = '#FFFFFF'; } v.motionClass = (this.props.motion ?? true) ? 'moving' : 'still'; v.selEdges = this.box(v.t); return v; }
-  // Camera and projection shared by the terrain and the selection box.
-  cam() { return { x: 0.5, y: 15, z: -3, pitch: 0.34, f: 520, cx: 410, cy: 380 }; }
+  renderVals() { const v = this.baseVals(); const s = this.props.seed ?? '#4C8C4A'; if (v.t && s.toLowerCase() !== '#4c8c4a') { v.t.primary = s; v.t.onPrimary = '#FFFFFF'; } v.motionClass = (this.props.motion ?? true) ? 'moving' : 'still'; v.selEdges = this.box(); return v; }
+  // Camera and projection shared by the terrain, the selection box and clicking. Perspective looks from a
+  // point; Orthographic looks along the same direction with parallel lines, centred on the selection area.
+  cam() {
+    return (this.state.proj ?? 'perspective') === 'orthographic'
+      ? { ortho: true, x: 0.5, y: 200, z: -200, pitch: 0.62, s: 30, cx: 410, cy: 380, tx: 0.5, ty: 7, tz: 13 }
+      : { x: 0.5, y: 15, z: -3, pitch: 0.34, f: 520, cx: 410, cy: 380 };
+  }
   project(c, X, Y, Z) {
-    const dx = X - c.x, dy = Y - c.y, dz = Z - c.z, sp = Math.sin(c.pitch), cp = Math.cos(c.pitch);
+    const sp = Math.sin(c.pitch), cp = Math.cos(c.pitch);
+    if (c.ortho) { const dx = X - c.tx, dy = Y - c.ty, dz = Z - c.tz; return [c.cx + c.s * dx, c.cy - c.s * (dy * cp + dz * sp), 100 + dz * cp - dy * sp]; }
+    const dx = X - c.x, dy = Y - c.y, dz = Z - c.z;
     const zc = dz * cp - dy * sp, yc = dy * cp + dz * sp;
     if (zc < 0.4) return null;
     return [c.cx + c.f * dx / zc, c.cy - c.f * yc / zc, zc];
   }
   height(x, z) { return 6 + Math.round(2.6 * Math.sin(x / 3.1) + 2.2 * Math.cos(z / 4.3) + 1.3 * Math.sin((x + z) / 2.5)); }
+  // Board-local block coordinates; the app shows them with the world offset added.
+  corners() { return [this.state.selA ?? [-3, 7, 9], this.state.selB ?? [4, 12, 15]]; }
+  bounds() { const [p, q] = this.corners(); return [[0, 1, 2].map((i) => Math.min(p[i], q[i])), [0, 1, 2].map((i) => Math.max(p[i], q[i]) + 1)]; }
   box() {
-    const c = this.cam(), a = [-3, 7, 9], b = [5, 13, 16];
+    const c = this.cam(), [a, b] = this.bounds();
     const p = (i) => [i & 1 ? b[0] : a[0], i & 2 ? b[1] : a[1], i & 4 ? b[2] : a[2]];
     const pairs = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
     return pairs.map(([i, j]) => { const u = this.project(c, ...p(i)), w = this.project(c, ...p(j)); return u && w ? { x1: u[0].toFixed(1), y1: u[1].toFixed(1), x2: w[0].toFixed(1), y2: w[1].toFixed(1) } : null; }).filter(Boolean);
+  }
+  /** The block under a point of the view: march along the line of sight until it reaches the ground. */
+  pick(sx, sy) {
+    const c = this.cam(), sp = Math.sin(c.pitch), cp = Math.cos(c.pitch), water = 5;
+    let o, d;
+    if (c.ortho) { const dx = (sx - c.cx) / c.s, yc = (c.cy - sy) / c.s, zc = -40; o = [c.tx + dx, c.ty + yc * cp - zc * sp, c.tz + zc * cp + yc * sp]; d = [0, -sp, cp]; }
+    else { const dx = (sx - c.cx) / c.f, yc = (c.cy - sy) / c.f; o = [c.x, c.y, c.z]; const v = [dx, yc * cp - sp, cp + yc * sp], n = Math.hypot(...v); d = v.map((k) => k / n); }
+    for (let t = 0; t < 120; t += 0.05) {
+      const x = o[0] + d[0] * t, y = o[1] + d[1] * t, z = o[2] + d[2] * t, bx = Math.floor(x), bz = Math.floor(z);
+      if (bx < -12 || bx > 12 || bz < 1 || bz > 24) continue;
+      const top = Math.max(this.height(bx, bz), water);
+      if (y <= top) return [bx, top - 1, bz];
+    }
+    return null;
   }
   baseVals() {
     const dark = this.props.dark ?? true;
@@ -247,7 +321,39 @@ class Component extends DCLogic {
       style: 'height: 32px; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 500; ' + (label === tool ? 'border: 0; background: ' + t.secondaryContainer + '; color: ' + t.onSecondaryContainer : 'border: 1px solid ' + t.outline + '; background: transparent; color: ' + t.onSurfaceVariant),
       pick: () => this.setState({ tool: label })
     }));
-    const coords = [['x1','125'],['y1','71'],['z1','-58'],['x2','132'],['y2','76'],['z2','-52']].map(([n, v]) => ({ n, v }));
+    // Amulet tool row: each tool shows its own part of the side panel; the coordinates stay for all.
+    const am = this.state.amulet ?? 'Operation';
+    const amulet = ['Select', 'Paste', 'Operation', 'Import', 'Export', 'Chunk'].map((label) => ({
+      label, active: label === am,
+      style: 'flex: none; height: 36px; padding: 0 14px; border: 0; font-size: 13px; font-weight: 700; ' + (label === am ? 'border-radius: 10px; background: ' + t.primary + '; color: ' + t.onPrimary : 'border-radius: 18px; background: transparent; color: ' + t.onPrimaryContainer),
+      pick: () => this.setState({ amulet: label })
+    }));
+    const topBtn = 'flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: transparent; color: ' + t.onSurface + '; font-size: 13px; font-weight: 700';
+    const off = [128, 64, -67];
+    const [lo, hi] = this.bounds(), w = [0, 1, 2].map((i) => hi[i] - lo[i]);
+    const wx = (i, v) => String(v + off[i]);
+    const coords = [['x1', wx(0, lo[0])], ['y1', wx(1, lo[1])], ['z1', wx(2, lo[2])], ['x2', wx(0, hi[0] - 1)], ['y2', wx(1, hi[1] - 1)], ['z2', wx(2, hi[2] - 1)]].map(([n, v]) => ({ n, v }));
+    const sizeText = w.join(' × ');
+    const sizeLine = 'dx=' + w[0] + ', dy=' + w[1] + ', dz=' + w[2] + ' · ' + (w[0] * w[1] * w[2]) + ' blocks';
+    const span = (a, b) => Math.floor(Math.max(a, b) / 16) - Math.floor(Math.min(a, b) / 16) + 1;
+    const nChunks = span(lo[0] + off[0], hi[0] - 1 + off[0]) * span(lo[2] + off[2], hi[2] - 1 + off[2]);
+    const copied = this.state.copied;
+    const pasteState = copied ? 'Copied ' + copied.size + ' blocks from ' + copied.at + '.' : 'Nothing copied yet.';
+    const anchor = this.state.anchor;
+    // Clicking the view: the first click fixes one corner, the second the other.
+    const presets = [[[-2, 6, 8], [3, 10, 12]], [[-6, 5, 13], [1, 9, 18]], [[-3, 7, 9], [4, 12, 15]]];
+    const viewClick = (e) => {
+      let hit = null;
+      const svg = e && e.currentTarget;
+      if (svg && svg.getScreenCTM && e.clientX != null) { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const m = pt.matrixTransform(svg.getScreenCTM().inverse()); hit = this.pick(m.x, m.y); }
+      if (!hit) { const k = this.state.preset ?? 0, pr = presets[k % presets.length]; hit = anchor ? pr[1] : pr[0]; if (anchor) this.setState({ preset: k + 1 }); }
+      if (anchor) this.setState({ selA: anchor, selB: hit, anchor: null });
+      else this.setState({ anchor: hit, selA: hit, selB: hit });
+    };
+    const speeds = [8, 20, 50];
+    const speed = speeds[(this.state.speed ?? 0) % speeds.length];
+    const places = [['128', '79', '−61'], ['120', '90', '−70'], ['140', '84', '−50']];
+    const place = places[(this.state.place ?? 0) % places.length];
 
     // Blocky terrain: one column per block, painted far to near. With Minecraft textures ready each face
     // also gets a pixel pattern (drawn here in the board's own style) and the real block shapes appear:
@@ -261,39 +367,54 @@ class Component extends DCLogic {
     for (let z = 1; z <= 24; z++) for (let x = -12; x <= 12; x++) cols.push([x, z]);
     cols.sort((p, q) => (q[1] - p[1]) || (Math.abs(q[0] - c.x) - Math.abs(p[0] - c.x)));
     const faces = [];
-    const quad = (pts, fill, dist, mat, op) => { const s = pts.map((p) => this.project(c, ...p)); if (s.some((p) => !p)) return; const fog = Math.min(0.7, Math.max(0, (dist - 8) / 26)); faces.push({ pts: s.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '), fill: mix(fill, sky[1], fog), edge: mix(shade(fill, 0.35), sky[1], fog), op: op ?? 1, tex: ready && mat ? 'url(#tx-' + mat + ')' : 'none', texOp: ready && mat ? (1 - fog).toFixed(2) : 0 }); };
+    const quad = (pts, fill, dist, mat, op) => { const s = pts.map((p) => this.project(c, ...p)); if (s.some((p) => !p)) return; const fog = c.ortho ? 0 : Math.min(0.7, Math.max(0, (dist - 8) / 26)); faces.push({ pts: s.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '), fill: mix(fill, sky[1], fog), edge: mix(shade(fill, 0.35), sky[1], fog), op: op ?? 1, tex: ready && mat ? 'url(#tx-' + mat + ')' : 'none', texOp: ready && mat ? (1 - fog).toFixed(2) : 0 }); };
     // A box of any size: the sides that face the camera, then the front, then the top.
     const cube = (x0, y0, z0, x1, y1, z1, col, mat, dist, op) => {
-      if (x0 > c.x) quad([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], shade(col, 0.3), dist, mat, op);
-      if (x1 < c.x) quad([[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]], shade(col, 0.3), dist, mat, op);
+      if (x0 > c.x) quad([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], shade(col, 0.34), dist, mat, op);
+      if (x1 < c.x) quad([[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]], shade(col, 0.22), dist, mat, op);
       quad([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], shade(col, 0.12), dist, mat, op);
       if (y1 < c.y) quad([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], col, dist, mat, op);
     };
-    const feat = { '6,6': 'stairs', '7,6': 'stairs', '8,6': 'slab', '-1,5': 'slab' };
-    for (let x = -8; x <= -5; x++) feat[x + ',7'] = 'fence';
+    // Block entities and shaped blocks; chests, signs and beds are simple stand-ins, not true models.
+    const feat = { '6,6': 'stairs', '7,6': 'stairs', '8,6': 'slab', '-1,5': 'slab', '0,6': 'chest', '-1,7': 'sign', '8,8': 'bedFoot', '8,9': 'bedHead' };
+    for (let x = 2; x <= 5; x++) feat[x + ',7'] = 'fence';
     for (let x = -11; x <= -9; x++) feat[x + ',11'] = 'pane';
-    const top = (x, z) => Math.max(this.height(x, z), water);
+    const g = (x, z) => this.height(x, z);
+    const top = (x, z) => Math.max(g(x, z), water);
+    // Biome colours: plains to the west, forest in the middle, savanna to the east; water warmer near the shore.
+    const biomeGrass = (x) => x < -3 ? '#74B04F' : x > 5 ? '#A9A452' : '#56953A';
+    const biomeWater = (z) => z < 10 ? '#3B8FC7' : '#3F68C9';
     for (const [x, z] of cols) {
-      const h = this.height(x, z), H = top(x, z), wet = h < water, dist = Math.hypot(x - c.x, z - c.z);
+      const h = g(x, z), wet = h < water, dist = Math.hypot(x - c.x, z - c.z);
       const n = Math.abs((x * 31 + z * 17 + x * z) % 7);
       const grass = !wet && h > water && h < 9;
-      const base = wet ? '#3F68C9' : h === water ? '#DBCFA3' : h >= 10 ? '#E8EEF0' : h >= 9 ? '#7A7A7A' : ['#5D8F3A', '#567F3F', '#4A7A38', '#6F8A4A', '#5D8F3A', '#4E8A3C', '#629440'][n];
-      const topMat = wet ? 'water' : h === water ? 'sand' : h >= 10 ? 'snow' : h >= 9 ? 'stone' : 'grass';
-      const side = wet ? '#2C5A86' : h >= 9 ? '#6A6F72' : '#7C6A4A';
-      const sideMat = wet ? 'water' : h >= 9 ? 'stone' : grass ? 'dirt' : 'sand';
-      const front = top(x, z - 1);
-      if (H > front) quad([[x, front, z], [x + 1, front, z], [x + 1, H, z], [x, H, z]], shade(side, 0.12), dist, sideMat);
-      if (x > c.x) { const nb = top(x - 1, z); if (H > nb) quad([[x, nb, z], [x, nb, z + 1], [x, H, z + 1], [x, H, z]], shade(side, 0.3), dist, sideMat); }
-      if (x + 1 < c.x) { const nb = top(x + 1, z); if (H > nb) quad([[x + 1, nb, z], [x + 1, nb, z + 1], [x + 1, H, z + 1], [x + 1, H, z]], shade(side, 0.3), dist, sideMat); }
-      quad([[x, H, z], [x + 1, H, z], [x + 1, H, z + 1], [x, H, z + 1]], base, dist, topMat);
-      if (!ready || wet) continue;
-      const kind = feat[x + ',' + z];
+      // Light: blocks sitting lower than their neighbours get less sky.
+      const around = Math.max(top(x - 1, z), top(x + 1, z), top(x, z + 1), top(x, z - 1));
+      const dim = Math.min(0.28, Math.max(0, (around - Math.max(h, water)) * 0.07)) + (wet ? (water - h) * 0.06 : 0);
+      const tint = ready ? biomeGrass(x) : '#5D8F3A';
+      const base = wet || h === water ? '#D4C79A' : h >= 10 ? '#E8EEF0' : h >= 9 ? '#7A7A7A' : mix(tint, '#000000', [0, 0.05, 0.1, 0.03, 0.07, 0.02, 0.08][n]);
+      const topMat = wet || h === water ? 'sand' : h >= 10 ? 'snow' : h >= 9 ? 'stone' : 'grass';
+      const side = h >= 9 ? '#6A6F72' : wet || h === water ? '#BFB28A' : '#7C6A4A';
+      const sideMat = h >= 9 ? 'stone' : grass ? 'dirt' : 'sand';
+      // Ground first, down to the ground of the neighbour, so the bed of the water shows through it.
+      const front = g(x, z - 1);
+      if (h > front) quad([[x, front, z], [x + 1, front, z], [x + 1, h, z], [x, h, z]], shade(side, 0.12 + dim), dist, sideMat);
+      if (x > c.x) { const nb = g(x - 1, z); if (h > nb) quad([[x, nb, z], [x, nb, z + 1], [x, h, z + 1], [x, h, z]], shade(side, 0.34), dist, sideMat); }
+      if (x + 1 < c.x) { const nb = g(x + 1, z); if (h > nb) quad([[x + 1, nb, z], [x + 1, nb, z + 1], [x + 1, h, z + 1], [x + 1, h, z]], shade(side, 0.22), dist, sideMat); }
+      quad([[x, h, z], [x + 1, h, z], [x + 1, h, z + 1], [x, h, z + 1]], shade(base, dim), dist, topMat);
+      if (wet) { quad([[x, water, z], [x + 1, water, z], [x + 1, water, z + 1], [x, water, z + 1]], ready ? biomeWater(z) : '#3F68C9', dist, 'water', 0.55); continue; }
+      if (!ready) continue;
+      const H = h, kind = feat[x + ',' + z];
       if (kind === 'stairs') { cube(x, H, z, x + 1, H + 0.5, z + 1, '#A8834F', 'plank', dist); cube(x, H + 0.5, z + 0.5, x + 1, H + 1, z + 1, '#A8834F', 'plank', dist); }
       else if (kind === 'slab') cube(x, H, z, x + 1, H + 0.5, z + 1, '#9A9A9A', 'stone', dist);
       else if (kind === 'fence') {
         cube(x + 0.375, H, z + 0.375, x + 0.625, H + 1.5, z + 0.625, '#9C7646', 'plank', dist);
         if (feat[(x + 1) + ',' + z] === 'fence') for (const y of [0.375, 0.9]) cube(x + 0.625, H + y, z + 0.4375, x + 1.375, H + y + 0.1875, z + 0.5625, '#9C7646', 'plank', dist);
       } else if (kind === 'pane') cube(x, H, z + 0.4375, x + 1, H + 2, z + 0.5625, '#A9D8E8', 'glass', dist, 0.45);
+      else if (kind === 'chest') { cube(x + 0.0625, H, z + 0.0625, x + 0.9375, H + 0.875, z + 0.9375, '#9C6B30', 'plank', dist); cube(x + 0.4375, H + 0.4375, z + 0.02, x + 0.5625, H + 0.6875, z + 0.0625, '#3A3A3A', null, dist); }
+      else if (kind === 'sign') { cube(x + 0.4375, H, z + 0.4375, x + 0.5625, H + 0.6, z + 0.5625, '#8A6A3A', 'plank', dist); cube(x, H + 0.6, z + 0.45, x + 1, H + 1.1, z + 0.55, '#B08A50', 'plank', dist); }
+      else if (kind === 'bedFoot') cube(x, H, z, x + 1, H + 0.5625, z + 1, '#B23A3A', 'wool', dist);
+      else if (kind === 'bedHead') { cube(x, H, z, x + 1, H + 0.5625, z + 1, '#B23A3A', 'wool', dist); cube(x + 0.125, H + 0.5625, z + 0.375, x + 0.875, H + 0.6875, z + 0.875, '#EDEDED', 'wool', dist); }
       else if (grass) {
         const k = Math.abs((x * 13 + z * 7 + x * z * 3) % 11);
         if (k <= 1) {
@@ -302,7 +423,7 @@ class Component extends DCLogic {
         }
       }
     }
-    const tag = this.project(c, -3, 13, 9);
+    const tag = this.project(c, lo[0], hi[1], lo[2]);
 
     const pal = ['#3e6b30','#4a7a38','#567f3f','#6f8a4a','#2c5a86','#356a9a','#6a6f72','#c8bf98','#7c6a4a'];
     const cells = Array.from({ length: 408 }, (_, i) => {
@@ -319,7 +440,17 @@ class Component extends DCLogic {
       is3d, isMap: !is3d, faces, askTextures: is3d && !ready, getTextures: () => this.setState({ got: true }), skyTop: sky[0], skyLow: sky[1],
       selTagX: tag ? Math.round(tag[0] / 820 * 100) + '%' : '30%', selTagY: tag ? 'calc(' + Math.round(tag[1] / 760 * 100) + '% - 36px)' : '20%',
       barBg: dark ? 'rgba(28,33,27,.86)' : 'rgba(235,239,229,.9)',
-      statusText: is3d ? 'x 128 · y 79 · z −61 · speed 8' : 'x 128 · y 64 · z −64 · chunk 8, −4'
+      statusText: is3d ? 'x ' + place[0] + ' · y ' + place[1] + ' · z ' + place[2] + ' · speed ' + speed + (anchor ? ' · Click the second corner' : '') : 'x 128 · y 64 · z −64 · chunk 8, −4',
+      infoBottom: is3d ? '124px' : '16px',
+      amulet, amuletName: am, topBtn, viewClick, sizeText, sizeLine,
+      isSelect: am === 'Select', isPaste: am === 'Paste', isOperation: am === 'Operation', isImport: am === 'Import', isExport: am === 'Export', isChunk: am === 'Chunk', isStructures: am === 'Import' || am === 'Export',
+      pasteState, pasteOff: !copied, pasteBg: copied ? t.primary : t.surfaceContainerHighest, pasteFg: copied ? t.onPrimary : t.onSurfaceVariant,
+      copySel: () => this.setState({ copied: { size: sizeText, at: coords[0].v + ', ' + coords[1].v + ', ' + coords[2].v } }),
+      chunkNote: 'Chunks touched by the selection: ' + nChunks + '. Deleting them removes everything in them, entities too; the game generates them again. History can put them back.',
+      isOrtho: !!c.ortho, projLabel: c.ortho ? 'Orthographic' : 'Perspective',
+      toggleProj: () => this.setState({ proj: c.ortho ? 'perspective' : 'orthographic' }),
+      nextSpeed: () => this.setState({ speed: (this.state.speed ?? 0) + 1 }), nextLocation: () => this.setState({ place: (this.state.place ?? 0) + 1 }),
+      showPack: is3d && ready, packLabel: this.state.pack ? 'Remove resource pack' : 'Resource pack', togglePack: () => this.setState({ pack: !this.state.pack })
     };
   }
 }
